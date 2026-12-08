@@ -26,7 +26,32 @@ Every ``rank-update-interval`` rounds after ``rank-warmup-rounds``:
    not change the model's function.
 
 Because new components start small, a layer cannot grow again until its
-newest directions carry a significant share of the energy. Upload cost per
+newest directions carry a significant share of the energy.
+
+**Rank policies** (``rank-policy``). Under client-level DP every aggregated
+update carries Gaussian noise of known per-coordinate variance ``σ²_t`` (see
+:func:`lightdp_fl.privacy.aggregate_noise_variance`). Noise accumulates in each
+trainable column of ``B``: for column ``i`` with ``C_out`` coordinates,
+``E||b̂_i||² = ||b_i||² + C_out · V_i`` where ``V_i`` is the sum of ``σ²_t``
+over the rounds in which ``i`` was trained. The same holds for the drift
+between two schedule updates. This bias is identical across columns, so it
+flattens the energy spectrum (spurious growth) and keeps drift high (no
+freezing).
+
+* ``energy`` (default, unchanged behaviour): use raw ``||b̂_i||`` and raw drift.
+* ``debiased`` (contribution C1, docs/research): subtract the expected noise
+  energy and require significance. With ``n_i = C_out · V_i`` and a noise
+  energy standard deviation of ``sqrt(2 / C_out) · n_i`` (chi-square),
+  ``signal_i = max(||b̂_i||² - n_i - z · sqrt(2 / C_out) · n_i, 0)`` replaces
+  ``||b_i||²`` in the growth rule, and a trainable component is frozen when
+  its excess drift energy ``||Δb̂_i||² - d_i`` is at most
+  ``max(z · sqrt(2 / C_out) · d_i, tol² · signal_i)``: its change is either
+  below the relative tolerance or indistinguishable from noise. With zero
+  noise both rules reduce to the ``energy`` policy (up to ``<`` vs ``<=``).
+
+Every input is the aggregated (already privatized) ``B``, the public seeded
+``A``, and mechanism constants known to the server, so either policy is
+post-processing and does not consume privacy budget. Upload cost per
 round is proportional to the number of trainable components; download cost to
 the number of allocated components. This is a project design, adapted from the
 general dynamic-rank idea of Fed-DLoRA (Li et al., 2026), not a
@@ -36,6 +61,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import math
 from typing import Any, Mapping
 
 import numpy as np
@@ -98,6 +124,11 @@ class RankSettings:
     freeze_tolerance: float
     warmup_rounds: int
     update_interval: int
+    policy: str = "energy"
+    noise_z: float = 2.0
+
+
+RANK_POLICIES: tuple[str, ...] = ("energy", "debiased")
 
 
 class RankController:
@@ -116,8 +147,15 @@ class RankController:
             )
             for name in layer_names
         })
+        if settings.policy not in RANK_POLICIES:
+            raise ValueError(f"rank policy must be one of {RANK_POLICIES}, got {settings.policy!r}")
         self.snapshots: dict[str, np.ndarray] = {}
         self.events: list[dict[str, Any]] = []
+        # Accumulated per-coordinate noise variance in each column of B since
+        # initialisation (``noise_total``) and since the last snapshot
+        # (``noise_since_snapshot``). Both stay zero without DP.
+        self.noise_total = {name: np.zeros(settings.max_rank) for name in layer_names}
+        self.noise_since_snapshot = {name: np.zeros(settings.max_rank) for name in layer_names}
 
     def is_update_round(self, completed_round: int) -> bool:
         s = self.settings
@@ -131,11 +169,36 @@ class RankController:
         columns = b_matrix.shape[1]
         return np.linalg.norm(b_matrix, axis=0) * self.a_row_norms[name][:columns]
 
-    def update(self, completed_round: int, b_matrices: Mapping[str, np.ndarray]) -> RankPlan:
-        """Advance the schedule after aggregating ``completed_round``."""
-        for layer in self.plan.layers.values():
+    def signal_energy(self, name: str, b_matrix: np.ndarray) -> np.ndarray:
+        """Squared importance of the leading columns, noise-debiased under ``debiased``."""
+        columns = b_matrix.shape[1]
+        raw = np.square(np.linalg.norm(b_matrix, axis=0))
+        if self.settings.policy == "debiased":
+            c_out = b_matrix.shape[0]
+            noise = c_out * self.noise_total[name][:columns]
+            margin = self.settings.noise_z * np.sqrt(2.0 / c_out) * noise
+            raw = np.maximum(raw - noise - margin, 0.0)
+        return raw * np.square(self.a_row_norms[name][:columns])
+
+    def update(
+        self,
+        completed_round: int,
+        b_matrices: Mapping[str, np.ndarray],
+        noise_variance: float = 0.0,
+    ) -> RankPlan:
+        """Advance the schedule after aggregating ``completed_round``.
+
+        ``noise_variance`` is the per-coordinate variance of the DP noise added
+        to the trainable coordinates of the global model in that round (zero
+        without DP). It is recorded for every policy; only ``debiased`` uses it.
+        """
+        if not math.isfinite(noise_variance) or noise_variance < 0:
+            raise ValueError("noise_variance must be finite and >= 0")
+        for name, layer in self.plan.layers.items():
             for index in layer.trainable:
                 layer.ages[index] = layer.ages.get(index, 0) + 1
+                self.noise_total[name][index] += noise_variance
+                self.noise_since_snapshot[name][index] += noise_variance
         if not self.is_update_round(completed_round):
             return self.plan
         s = self.settings
@@ -144,15 +207,14 @@ class RankController:
             previous = self.snapshots.get(name)
             frozen_now: list[int] = []
             if previous is not None:
-                drift = {}
-                for index in layer.trainable:
-                    norm = float(np.linalg.norm(b[:, index]))
-                    change = float(np.linalg.norm(b[:, index] - previous[:, index]))
-                    drift[index] = change / max(norm, 1e-12)
+                drift = {
+                    index: self._freeze_score(name, b, previous, index)
+                    for index in layer.trainable
+                }
                 eligible = [
                     index for index in layer.trainable
                     if layer.ages.get(index, 0) >= s.update_interval
-                    and drift[index] < s.freeze_tolerance
+                    and drift[index] < 1.0
                 ]
                 # Keep the most-changing components when rank-min would be violated.
                 eligible.sort(key=lambda index: drift[index])
@@ -161,7 +223,7 @@ class RankController:
                 layer.trainable = [i for i in layer.trainable if i not in frozen_now]
 
             grown: list[int] = []
-            energy = self.importance(name, b[:, :layer.allocated]) ** 2
+            energy = self.signal_energy(name, b[:, :layer.allocated])
             total = float(energy.sum())
             if total > 0 and layer.allocated < s.max_rank:
                 shares = np.sort(energy)[::-1].cumsum() / total
@@ -173,6 +235,7 @@ class RankController:
                     layer.trainable = sorted(layer.trainable + grown)
                     layer.ages.update({index: 0 for index in grown})
             self.snapshots[name] = b.copy()
+            self.noise_since_snapshot[name][:] = 0.0
             if frozen_now or grown:
                 self.events.append({
                     "round": completed_round, "layer": name,
@@ -180,6 +243,30 @@ class RankController:
                     "allocated": layer.allocated, "trainable": len(layer.trainable),
                 })
         return self.plan
+
+    def _freeze_score(self, name: str, b: np.ndarray, previous: np.ndarray, index: int) -> float:
+        """Return a score below 1.0 when component ``index`` should be frozen.
+
+        ``energy``: relative drift divided by the tolerance. ``debiased``: the
+        excess drift energy divided by the larger of its noise significance
+        margin and the tolerance-scaled debiased signal energy.
+        """
+        s = self.settings
+        change = float(np.sum(np.square(b[:, index] - previous[:, index])))
+        norm_sq = float(np.sum(np.square(b[:, index])))
+        if s.policy == "energy":
+            relative = math.sqrt(change) / max(math.sqrt(norm_sq), 1e-12)
+            return relative / s.freeze_tolerance if s.freeze_tolerance > 0 else math.inf
+        c_out = b.shape[0]
+        root = math.sqrt(2.0 / c_out)
+        drift_noise = c_out * float(self.noise_since_snapshot[name][index])
+        total_noise = c_out * float(self.noise_total[name][index])
+        signal = max(norm_sq - total_noise - s.noise_z * root * total_noise, 0.0)
+        excess = change - drift_noise
+        allowance = max(s.noise_z * root * drift_noise, s.freeze_tolerance**2 * signal)
+        if allowance <= 0.0:
+            return 0.0 if excess <= 0.0 else math.inf
+        return max(excess, 0.0) / allowance if excess > 0.0 else 0.0
 
     def state_dict(self) -> dict[str, Any]:
         return {
@@ -190,6 +277,10 @@ class RankController:
             },
             "snapshots": {name: value.tolist() for name, value in self.snapshots.items()},
             "events": self.events,
+            "noise_total": {name: value.tolist() for name, value in self.noise_total.items()},
+            "noise_since_snapshot": {
+                name: value.tolist() for name, value in self.noise_since_snapshot.items()
+            },
         }
 
     def load_state_dict(self, state: Mapping[str, Any]) -> None:
@@ -206,3 +297,13 @@ class RankController:
             for name, value in state.get("snapshots", {}).items()
         }
         self.events = list(state.get("events", []))
+        # Checkpoints written before noise tracking existed had no DP-aware
+        # policy, so zero accumulated noise is the faithful default.
+        for key in ("noise_total", "noise_since_snapshot"):
+            saved = state.get(key, {})
+            target = getattr(self, key)
+            for name in target:
+                target[name] = (
+                    np.asarray(saved[name], dtype=np.float64) if name in saved
+                    else np.zeros(self.settings.max_rank)
+                )

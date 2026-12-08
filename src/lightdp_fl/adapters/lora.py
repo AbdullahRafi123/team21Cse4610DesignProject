@@ -12,7 +12,8 @@ Three training regimes are supported:
 ``ffa_lora``
     ``A`` stays frozen at its seeded random initialization and only ``B`` is
     trained and communicated (Sun et al., ICLR 2024). Because ``A`` is a
-    deterministic function of the run seed and the layer name, it never has to
+    deterministic function of the adapter seed (``adapter-seed``, by default
+    the run seed) and the layer name, it never has to
     be transmitted.
 ``dynamic_ffa_lora``
     As ``ffa_lora``, but a per-component gradient mask selects which columns of

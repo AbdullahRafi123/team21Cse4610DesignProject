@@ -64,9 +64,15 @@ def _server(cfg: RunConfig):
                          cfg.rank_energy_threshold, cfg.rank_freeze_tolerance,
                          cfg.rank_warmup_rounds, cfg.rank_update_interval),
         )
-    strategy_class = StandardFedAvgStrategy if cfg.method == "no_dp" else PrivateFedAvgStrategy
+    private = {}
+    strategy_class = StandardFedAvgStrategy
+    if cfg.method != "no_dp":
+        strategy_class = PrivateFedAvgStrategy
+        private["calibration"] = calibrate(cfg.epsilon, cfg.delta, cfg.num_server_rounds,
+                                           2 * cfg.client_update_clip, cfg.num_clients,
+                                           cfg.max_colluders, cfg.max_stragglers)
     strategy = strategy_class(
-        cfg, codec.global_arrays(model), codec=codec, rank_controller=controller,
+        cfg, codec.global_arrays(model), codec=codec, rank_controller=controller, **private,
         fraction_fit=1.0, fraction_evaluate=0.0, min_fit_clients=cfg.num_clients,
         min_available_clients=cfg.num_clients, accept_failures=True,
         on_fit_config_fn=lambda rnd: {"server_round": rnd},
@@ -188,3 +194,18 @@ def test_private_ffa_lora_round(tmp_path) -> None:
     row = strategy.train_history[0]
     assert row["aggregation"] == "uniform_client_mean"
     assert row["active_clients"] == 2
+
+
+def test_head_only_control_sends_head_and_keeps_b_zero(tmp_path) -> None:
+    cfg = _config(tmp_path, "head_only")
+    strategy, codec, observed = _run_rounds(cfg, rounds=2)
+    assert all(name.startswith("head.") for name in codec.global_names)
+    head_params = sum(int(np.prod(a.shape)) for a in codec.global_arrays(build_model(cfg)))
+    uploads = [entry[2] for entry in observed if entry[1] != "global"]
+    assert all(sum(a.size for a in upload) == head_params for upload in uploads)
+    model = build_model(cfg)
+    model_codec = ParameterCodec(model, cfg)
+    model_codec.load_global(model, observed[-1][3])
+    for module in model_codec.adapters.values():
+        assert not module.lora_B.requires_grad
+        assert float(module.lora_B.abs().sum()) == 0.0

@@ -18,13 +18,19 @@ Method = Literal["no_dp", "vanilla_dp", "smpc_dp", "lightdp"]
 TrainingAlgorithm = Literal["fedavg", "clipped_fedavg"]
 PartitionMethod = Literal["iid", "label_shards", "dirichlet"]
 ClientDataMode = Literal["partitioned_cifar10", "local_npz"]
-AdapterMethod = Literal["none", "lora", "ffa_lora", "dynamic_ffa_lora"]
+AdapterMethod = Literal["none", "head_only", "lora", "ffa_lora", "dynamic_ffa_lora"]
+RankPolicy = Literal["energy", "debiased"]
+ClipGroups = Literal["joint", "head_adapter"]
 
 METHODS: tuple[str, ...] = ("no_dp", "vanilla_dp", "smpc_dp", "lightdp")
 TRAINING_ALGORITHMS: tuple[str, ...] = ("fedavg", "clipped_fedavg")
 PARTITION_METHODS: tuple[str, ...] = ("iid", "label_shards", "dirichlet")
 CLIENT_DATA_MODES: tuple[str, ...] = ("partitioned_cifar10", "local_npz")
-ADAPTER_METHODS: tuple[str, ...] = ("none", "lora", "ffa_lora", "dynamic_ffa_lora")
+ADAPTER_METHODS: tuple[str, ...] = ("none", "head_only", "lora", "ffa_lora", "dynamic_ffa_lora")
+RANK_POLICIES: tuple[str, ...] = ("energy", "debiased")
+CLIP_GROUPS: tuple[str, ...] = ("joint", "head_adapter")
+# Adapter methods that upload both head and adapter coordinates.
+GROUPED_ADAPTER_METHODS: tuple[str, ...] = ("lora", "ffa_lora", "dynamic_ffa_lora")
 
 # Adapter models cache ResNet-18 layer3 activations, whose size grows with the
 # square of the input resolution. 128 px keeps a full CIFAR-10 cache near 3 GB.
@@ -81,6 +87,13 @@ class RunConfig:
     rank_freeze_tolerance: float = 0.05
     rank_warmup_rounds: int = 3
     rank_update_interval: int = 2
+    rank_policy: RankPolicy = "energy"
+    rank_noise_z: float = 2.0
+    # Client-delta clipping groups and the frozen-A seed (docs/CONFIGURATION.md).
+    clip_groups: ClipGroups = "joint"
+    head_clip_fraction: float = 0.5
+    adapter_seed: int = -1
+    head_lr_multiplier: float = 1.0
 
     @classmethod
     def from_mapping(cls, cfg: Mapping[str, Any]) -> "RunConfig":
@@ -113,6 +126,11 @@ class RunConfig:
     @property
     def uses_adapters(self) -> bool:
         return self.adapter_method != "none"
+
+    @property
+    def effective_adapter_seed(self) -> int:
+        """Seed of the frozen LoRA ``A`` draw: ``adapter-seed``, or the run seed if -1."""
+        return self.seed if self.adapter_seed == -1 else self.adapter_seed
 
     @property
     def dynamic_rank(self) -> bool:
@@ -207,6 +225,23 @@ class RunConfig:
             raise ValueError(
                 "tag must start with a letter or digit and contain only letters, digits, '.', '_' or '-'"
             )
+        _require_choice("clip-groups", self.clip_groups, CLIP_GROUPS)
+        if not math.isfinite(self.head_clip_fraction) or not 0.0 < self.head_clip_fraction < 1.0:
+            raise ValueError("head-clip-fraction must be in (0, 1)")
+        if self.clip_groups == "head_adapter":
+            if self.adapter_method not in GROUPED_ADAPTER_METHODS:
+                raise ValueError(
+                    "clip-groups=head_adapter needs adapter-method in "
+                    f"{list(GROUPED_ADAPTER_METHODS)}"
+                )
+            if self.method == "no_dp":
+                raise ValueError("clip-groups=head_adapter only applies to private methods")
+        if self.adapter_seed < -1:
+            raise ValueError("adapter-seed must be -1 (use the run seed) or >= 0")
+        if not math.isfinite(self.head_lr_multiplier) or self.head_lr_multiplier <= 0:
+            raise ValueError("head-lr-multiplier must be finite and > 0")
+        if self.head_lr_multiplier != 1.0 and not self.uses_adapters:
+            raise ValueError("head-lr-multiplier applies only to adapter models (adapter-method != none)")
         self._validate_adapters()
 
     def _validate_adapters(self) -> None:
@@ -234,6 +269,9 @@ class RunConfig:
             raise ValueError("rank-freeze-tolerance must be finite and >= 0")
         if self.rank_warmup_rounds < 0 or self.rank_update_interval <= 0:
             raise ValueError("rank-warmup-rounds must be >= 0 and rank-update-interval > 0")
+        _require_choice("rank-policy", self.rank_policy, RANK_POLICIES)
+        if not math.isfinite(self.rank_noise_z) or self.rank_noise_z < 0:
+            raise ValueError("rank-noise-z must be finite and >= 0")
 
 
 def _require_choice(key: str, value: str, choices: tuple[str, ...]) -> None:
@@ -259,31 +297,89 @@ def _coerce(value: Any, default: Any) -> Any:
     return cast(Any, str(value))
 
 
-def run_config_from_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
-    """Recover Flower run-config overrides from a saved ``run_config.json``.
+# The value the code assumed for each key before the key was added. Frozen on
+# purpose: a later change of a live default must not relabel old records.
+# Every key added to RunConfig must be added here (tests/test_config.py
+# enforces this). Records from the pre-FedAvg code are refused instead (see
+# PRE_FEDAVG_KEYS), because these values do not describe them.
+LEGACY_VALUES: dict[str, Any] = {
+    "adapter_method": "none",
+    "adapter_seed": -1,
+    "batch_size": 32,
+    "client_data_mode": "partitioned_cifar10",
+    "client_update_clip": 1.0,
+    "clip_groups": "joint",
+    "dirichlet_alpha": 0.5,
+    "fraction_fit": 1.0,
+    "git_track_results": True,
+    "head_clip_fraction": 0.5,
+    "head_lr_multiplier": 1.0,
+    "local_epochs": 1,
+    "local_learning_rate": 0.01,
+    "local_momentum": 0.9,
+    "lora_alpha": 16.0,
+    "lora_rank": 8,
+    "partition_method": "iid",
+    "rank_energy_threshold": 0.95,
+    "rank_freeze_tolerance": 0.05,
+    "rank_init": 2,
+    "rank_min": 1,
+    "rank_noise_z": 2.0,
+    "rank_policy": "energy",
+    "rank_step": 2,
+    "rank_update_interval": 2,
+    "rank_warmup_rounds": 3,
+    "round_timeout": 300.0,
+    "simulate_stragglers": True,
+    "training_algorithm": "fedavg",
+    "validation_fraction": 0.1,
+}
 
-    Fields absent from older records keep their current defaults, which
-    reproduce the behavior of the code that wrote those records.
+
+# Keys only the pre-FedAvg (server-momentum, microbatch) code wrote. Such
+# records cannot be expressed as a RunConfig without relabelling them.
+PRE_FEDAVG_KEYS: tuple[str, ...] = ("learning_rate", "microbatch")
+
+
+def run_config_from_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    """Recover Flower run-config values from a saved ``run_config.json``.
+
+    A field absent from an older record takes its frozen ``LEGACY_VALUES``
+    entry (the value the code assumed before the key existed), never the live
+    default. A field absent and without a legacy entry raises ``KeyError``.
+    Records of the pre-FedAvg code raise ``ValueError`` rather than being
+    relabelled as FedAvg runs.
     """
-    return {
-        config_key(item.name): metadata[item.name]
-        for item in fields(RunConfig)
-        if item.name != "resume" and item.name in metadata
-    }
+    legacy = [key for key in PRE_FEDAVG_KEYS if key in metadata]
+    if legacy:
+        raise ValueError(f"pre-FedAvg run record (keys {legacy}); it cannot be resumed or reused")
+    values: dict[str, Any] = {}
+    for item in fields(RunConfig):
+        if item.name == "resume":
+            continue
+        if item.name in metadata:
+            values[config_key(item.name)] = metadata[item.name]
+        elif item.name in LEGACY_VALUES:
+            values[config_key(item.name)] = LEGACY_VALUES[item.name]
+        else:
+            raise KeyError(f"run_config.json lacks {item.name!r} and it has no legacy value")
+    return values
 
 
 def comparable_config(saved: Mapping[str, Any], current: RunConfig) -> tuple[dict, dict]:
     """Return saved/current config dictionaries normalized for resume checks.
 
     Keys added after a checkpoint was written are ignored when the current run
-    uses their default (the behavior of the code that wrote the checkpoint).
-    Keys removed from the code are ignored on the saved side.
+    uses their frozen ``LEGACY_VALUES`` entry (the value the code assumed
+    before the key existed), not merely the live default. Keys removed from the
+    code are ignored on the saved side.
     """
-    defaults = {item.name: item.default for item in fields(RunConfig)}
+    names = {item.name for item in fields(RunConfig)}
     expected = {key: value for key, value in asdict(current).items() if key != "resume"}
-    saved_dict = {key: value for key, value in saved.items() if key in defaults}
+    saved_dict = {key: value for key, value in saved.items() if key in names}
     for key in list(expected):
-        if key not in saved_dict and expected[key] == defaults[key]:
+        if (key not in saved_dict and key in LEGACY_VALUES
+                and expected[key] == LEGACY_VALUES[key]):
             expected.pop(key)
     # Older checkpoints did not store these operational keys.
     for key in ("git_track_results", "round_timeout"):

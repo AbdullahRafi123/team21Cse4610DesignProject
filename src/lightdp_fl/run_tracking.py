@@ -98,3 +98,19 @@ def machine_identity() -> dict[str, str]:
         "machine_architecture": platform.machine(),
         "processor": platform.processor() or "unknown",
     }
+
+
+def code_fingerprint() -> str:
+    """SHA-256 over the installed ``lightdp_fl`` source files (path + bytes).
+
+    Unlike the Git revision, this identifies the exact code that ran even in a
+    dirty worktree, so sweeps can refuse to reuse runs made by other code.
+    """
+    import hashlib
+
+    package = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for path in sorted(package.rglob("*.py")):
+        digest.update(path.relative_to(package).as_posix().encode("utf-8") + b"\0")
+        digest.update(path.read_bytes() + b"\0")
+    return digest.hexdigest()

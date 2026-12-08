@@ -57,6 +57,15 @@ review the staged files and commit them when ready.
 - [Dynamic FFA-LoRA specification](docs/DYNAMIC_FFA_LORA.md): LoRA, FFA-LoRA,
   and the proposed rank schedule; communication arithmetic; evaluation plan.
 - [Configuration reference](docs/CONFIGURATION.md): every run-config key.
+- [Automated sweeps and agent hierarchy](docs/SWEEPS.md): pre-registered staged
+  sweeps (`scripts/run_sweep.py`), a workflow comparison, and the project subagents
+  in `.claude/agents/` with their decision rights.
+- [Research gaps and contribution portfolio](docs/research/2026-12-08_research_gaps_and_contributions.md):
+  literature map, firm gaps, candidate contributions C1–C5, and an RTX 3090
+  compute plan (proposal; no measured results).
+- [Second-wave gap screen](docs/research/2026-12-08_second_wave_gaps.md):
+  15 low-hanging candidates scored; shortlist W1–W6 (linear-probe control,
+  head/adapter clipping split, `A`-seed variance); proposal only.
 - [References](docs/REFERENCES.md): methods, data, weights, and frameworks.
 - [Installation and run guide](docs/USAGE.md): clone, setup, smoke runs, GPU
   runs, experiment scripts, result locations, and resuming.

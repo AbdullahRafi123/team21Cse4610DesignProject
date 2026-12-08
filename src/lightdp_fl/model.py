@@ -46,6 +46,7 @@ def build_model(cfg: RunConfig) -> nn.Module:
         rank=cfg.lora_rank,
         alpha=cfg.lora_alpha,
         seed=cfg.seed,
+        adapter_seed=cfg.effective_adapter_seed,
         train_a=cfg.adapter_method == "lora",
         use_pretrained=cfg.use_pretrained,
     )
@@ -62,7 +63,11 @@ def model_description(cfg: RunConfig) -> dict[str, object]:
         }
     return {
         "name": "ResNetAdapterClassifier",
-        "trainable_parameters": "LoRA adapters on ResNet-18 layer4 convolutions and a linear head",
+        "trainable_parameters": (
+            "linear head only (LoRA B fixed at zero; control)"
+            if cfg.adapter_method == "head_only"
+            else "LoRA adapters on ResNet-18 layer4 convolutions and a linear head"
+        ),
         "backbone_frozen": True,
         "backbone_features": "ResNet-18 layer3 activations (cached)",
         "batchnorm": "layer4 BatchNorm frozen with pretrained statistics",

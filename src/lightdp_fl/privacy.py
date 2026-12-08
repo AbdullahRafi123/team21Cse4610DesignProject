@@ -149,6 +149,47 @@ def add_private_noise(
     raise ValueError(f"Unknown method: {method}")
 
 
+def aggregate_noise_variance(
+    method: Method,
+    calibration: Calibration | None,
+    num_active: int,
+    N: int,
+    Cmax: int,
+    Smax: int,
+) -> float:
+    """Per-coordinate noise variance of the server's uniform mean of protected deltas.
+
+    This is the variance that :func:`add_private_noise` leaves in the averaged
+    update when ``num_active`` of ``N`` configured clients are aggregated:
+
+    * ``vanilla_dp``: each client adds variance ``normal_var``; the mean of
+      ``m`` clients has ``normal_var / m``.
+    * ``smpc_dp``: each client adds ``normal_var / hmin`` with
+      ``hmin = N - Cmax - Smax``; the mean has ``normal_var / (hmin * m)``.
+    * ``lightdp``: each client adds individual variance ``u`` plus one
+      pairwise mask of variance ``k`` per other client. Masks between two
+      aggregated clients cancel; each aggregated client keeps ``N - m``
+      uncancelled masks, so the mean has ``(u + (N - m) * k) / m``.
+
+    The server knows all of these quantities, so a rank controller may use the
+    result without touching client data (post-processing of the DP output).
+    """
+    if method == "no_dp":
+        return 0.0
+    if calibration is None:
+        raise ValueError("Private mechanism requires calibration")
+    m = int(num_active)
+    if m <= 0:
+        raise ValueError("num_active must be > 0")
+    if method == "vanilla_dp":
+        return calibration.normal_var / m
+    if method == "smpc_dp":
+        return calibration.normal_var / ((N - Cmax - Smax) * m)
+    if method == "lightdp":
+        return (calibration.u + max(N - m, 0) * calibration.k) / m
+    raise ValueError(f"Unknown method: {method}")
+
+
 def active_client_ids(seed: int, round_zero_based: int, N: int, Smax: int) -> tuple[np.ndarray, int]:
     """Exact straggler schedule used by the source notebook."""
     rng = np.random.default_rng(seed + 1000 + round_zero_based)

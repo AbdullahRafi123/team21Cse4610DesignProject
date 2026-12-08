@@ -37,7 +37,12 @@ def _resnet18(use_pretrained: bool) -> nn.Module:
 
 
 class ResNetAdapterClassifier(nn.Module):
-    """LoRA-adapted ResNet-18 layer4 and a linear classification head."""
+    """LoRA-adapted ResNet-18 layer4 and a linear classification head.
+
+    ``seed`` fixes the head (and any random-initialization fallback).
+    ``adapter_seed`` fixes only the LoRA ``A`` draw; ``None`` reuses ``seed``,
+    which reproduces models built before the key existed.
+    """
 
     def __init__(
         self,
@@ -46,6 +51,7 @@ class ResNetAdapterClassifier(nn.Module):
         alpha: float,
         seed: int,
         train_a: bool,
+        adapter_seed: int | None = None,
         use_pretrained: bool = True,
         num_classes: int = 10,
     ) -> None:
@@ -58,18 +64,19 @@ class ResNetAdapterClassifier(nn.Module):
             self.layer4 = copy.deepcopy(resnet.layer4)
             self.head = nn.Linear(512, num_classes)
         del resnet
+        a_seed = seed if adapter_seed is None else adapter_seed
         for parameter in self.layer4.parameters():
             parameter.requires_grad_(False)
         for block_name, block in self.layer4.named_children():
             for conv_name in ("conv1", "conv2"):
                 conv = getattr(block, conv_name)
                 setattr(block, conv_name, LoRAConv2d(
-                    conv, rank, alpha, seed=seed,
+                    conv, rank, alpha, seed=a_seed,
                     name=f"layer4.{block_name}.{conv_name}", train_a=train_a,
                 ))
             if block.downsample is not None:
                 block.downsample[0] = LoRAConv2d(
-                    block.downsample[0], rank, alpha, seed=seed,
+                    block.downsample[0], rank, alpha, seed=a_seed,
                     name=f"layer4.{block_name}.downsample.0", train_a=train_a,
                 )
         self.pool = nn.AdaptiveAvgPool2d(1)

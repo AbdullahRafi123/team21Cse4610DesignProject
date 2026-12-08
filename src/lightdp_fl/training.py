@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import math
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
+from typing import Any
 
 import numpy as np
 import torch
@@ -58,6 +59,26 @@ def local_batches(
             yield x, feat, y
 
 
+def _parameter_groups(parameters: dict[str, nn.Parameter], cfg: RunConfig) -> list[Any]:
+    """SGD parameter groups: one group, or the head at ``head-lr-multiplier`` x lr.
+
+    The default multiplier 1.0 keeps the original single group (identical
+    optimizer state and arithmetic).
+    """
+    if cfg.head_lr_multiplier == 1.0:
+        return list(parameters.values())
+    head = [p for name, p in parameters.items() if name.startswith("head.")]
+    rest = [p for name, p in parameters.items() if not name.startswith("head.")]
+    if not head:
+        raise ValueError("head-lr-multiplier needs a model with 'head.' parameters")
+    groups: list[dict[str, Any]] = [
+        {"params": head, "lr": cfg.local_learning_rate * cfg.head_lr_multiplier}
+    ]
+    if rest:
+        groups.append({"params": rest})
+    return groups
+
+
 def _run_local_loop(
     model: nn.Module,
     pixels: torch.Tensor,
@@ -73,7 +94,7 @@ def _run_local_loop(
     started = time.monotonic()
     model.train()
     optimizer = torch.optim.SGD(
-        list(trainable_parameters(model).values()),
+        _parameter_groups(trainable_parameters(model), cfg),
         lr=cfg.local_learning_rate,
         momentum=cfg.local_momentum,
     )
@@ -179,6 +200,73 @@ def local_trainer(cfg: RunConfig) -> Callable[..., dict[str, float]]:
     return train_clipped_fedavg_client if cfg.training_algorithm == "clipped_fedavg" else train_fedavg_client
 
 
+def upload_head_mask(
+    names: Sequence[str], arrays: Sequence[np.ndarray], device: torch.device
+) -> torch.Tensor:
+    """Boolean mask over the flattened upload: ``True`` on ``head.*`` coordinates."""
+    if len(names) != len(arrays):
+        raise ValueError("upload names and arrays differ in length")
+    parts = [
+        torch.full((int(np.asarray(array).size),), name.startswith("head."), dtype=torch.bool)
+        for name, array in zip(names, arrays)
+    ]
+    mask = torch.cat(parts) if parts else torch.zeros(0, dtype=torch.bool)
+    return mask.to(device)
+
+
+def group_clip_bounds(cfg: RunConfig) -> dict[str, float]:
+    """L2 bounds of the head and adapter groups for ``clip-groups = head_adapter``.
+
+    The squared bounds sum to ``client-update-clip ** 2``, so a group-clipped
+    delta keeps the joint L2 bound and the calibrated sensitivity is unchanged.
+    """
+    total = cfg.client_update_clip
+    fraction = cfg.head_clip_fraction
+    return {"head": total * math.sqrt(fraction), "adapter": total * math.sqrt(1.0 - fraction)}
+
+
+def _l2(vector: torch.Tensor) -> float:
+    return float(torch.linalg.vector_norm(vector).item()) if vector.numel() else 0.0
+
+
+def update_group_norms(delta: torch.Tensor, head_mask: torch.Tensor | None) -> dict[str, float]:
+    """Pre-clip L2 norm of the delta and, given a mask, of its head and adapter parts."""
+    norms = {"update_norm": _l2(delta)}
+    if head_mask is not None:
+        norms["head_update_norm"] = _l2(delta[head_mask])
+        norms["adapter_update_norm"] = _l2(delta[~head_mask])
+    return norms
+
+
+def clip_client_delta(
+    delta: torch.Tensor, cfg: RunConfig, head_mask: torch.Tensor | None
+) -> dict[str, float | int]:
+    """Clip ``delta`` in place so that its L2 norm is at most ``client-update-clip``.
+
+    ``joint`` scales the whole delta (the original behaviour, numerically
+    unchanged). ``head_adapter`` scales the head and the adapter coordinates
+    separately, to bounds whose squares sum to the joint bound squared
+    (:func:`group_clip_bounds`). Returns pre-clip norms and clipping flags:
+    simulation diagnostics that are reported to the server unprivatized.
+    """
+    metrics: dict[str, float | int] = dict(update_group_norms(delta, head_mask))
+    if cfg.clip_groups == "joint":
+        scale = min(1.0, cfg.client_update_clip / max(float(metrics["update_norm"]), 1e-12))
+        delta.mul_(scale)
+        metrics["update_clipped"] = int(scale < 1.0)
+        return metrics
+    if head_mask is None:
+        raise ValueError("clip-groups=head_adapter needs the upload parameter names")
+    bounds = group_clip_bounds(cfg)
+    for group, mask in (("head", head_mask), ("adapter", ~head_mask)):
+        scale = min(1.0, bounds[group] / max(float(metrics[f"{group}_update_norm"]), 1e-12))
+        if scale < 1.0:
+            delta[mask] = delta[mask] * scale
+        metrics[f"{group}_clipped"] = int(scale < 1.0)
+    metrics["update_clipped"] = int(bool(metrics["head_clipped"] or metrics["adapter_clipped"]))
+    return metrics
+
+
 def protect_client_update(
     initial: list[np.ndarray],
     updated: list[np.ndarray],
@@ -187,6 +275,7 @@ def protect_client_update(
     server_round: int,
     calibration: Calibration,
     device: torch.device,
+    upload_names: Sequence[str] | None = None,
 ) -> tuple[list[np.ndarray], dict[str, float | int]]:
     """Clip the client delta ``updated - initial`` and apply the privacy mechanism.
 
@@ -194,11 +283,15 @@ def protect_client_update(
     the communicated adapter/head coordinates are clipped and noised. The
     returned arrays are a protected *delta*; the private server strategy
     averages deltas uniformly and adds them to the round-start state.
+
+    ``upload_names`` (the codec's ``global_names``) identifies head and
+    adapter coordinates for per-group norms and ``clip-groups = head_adapter``.
     """
     delta = arrays_to_flat(updated, device) - arrays_to_flat(initial, device)
-    update_norm = float(torch.linalg.vector_norm(delta).item())
-    scale = min(1.0, cfg.client_update_clip / max(update_norm, 1e-12))
-    delta.mul_(scale)
+    head_mask = (
+        upload_head_mask(upload_names, initial, device) if upload_names is not None else None
+    )
+    clip_metrics = clip_client_delta(delta, cfg, head_mask)
 
     noise_started = time.monotonic()
     protected = add_private_noise(
@@ -220,8 +313,7 @@ def protect_client_update(
     metrics: dict[str, float | int] = {
         "active": is_active,
         "stragglers": stragglers if cfg.simulate_stragglers else 0,
-        "update_norm": update_norm,
-        "update_clipped": int(scale < 1.0),
+        **clip_metrics,
         "noise_seconds": float(noise_seconds),
     }
     return flat_to_arrays(protected, initial), metrics

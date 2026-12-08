@@ -1,0 +1,346 @@
+# Protocol: W3 (`A`-seed variance) and W2 (head/adapter clip split)
+
+*Status: pre-registered 2026-12-08, before any W2 or W3 run. Revisions 2–4
+of the same day, also before any run, follow integrity-audit BLOCKs and a
+peer critique (changes listed under Revision history). Both studies are
+**exploratory at CPU scale**: 10 clients, CIFAR-10 at 64 px, 16 rounds,
+frozen ResNet-18 with LoRA on `layer4`. Motivation is in
+[the second-wave gap screen](../research/2026-12-08_second_wave_gaps.md)
+(W2, W3). LightDP masks are simulated and SMPC-DP is an idealized baseline;
+nothing here is production secure aggregation.*
+
+## Shared setting
+
+| Item | Value |
+| --- | --- |
+| Regime | 1,024 records per client, lr 0.05, 3 local epochs, batch 32, IID, 10 clients, 1 straggler simulated |
+| Model | `ffa_lora` r = 8 and r = 2, `dynamic_ffa_lora` energy, `head_only` anchor (W3); `ffa_lora` r = 8 (W2) |
+| Code | The W2/W3 change: `clip-groups`, `head-clip-fraction`, `adapter-seed`, `head-lr-multiplier`, per-group pre-clip norm diagnostics. Defaults reproduce earlier runs. |
+| Selection metric | `selected_validation_accuracy` only; the test split never drives a decision. |
+| Runner | `scripts/run_sweep.py`, simulation backend, CPU. About 1.5–3 min per run [measured: the 16 C1 `regime` cells and the P1 cell at this regime]: W3 (93 runs) about 3–5 h, W2 (up to 42 runs) about 1–2 h [estimate]. |
+| Decisions | The sweep engine, then `scripts/w2w3_decisions.py` (`gate`, `w3`, `control`); no rule below is applied by hand. |
+
+**C1 context.** The C1 sweep `20261208T_c1_dp_rank_v1` ended
+`no_eligible_group`: no cell of its grid had FFA-LoRA ≥ 2 pp over head-only
+(single seed 2029). Its largest gap, +1.26 pp, was in this regime. W3's
+anchor re-measures that gain, and W2 is gated on it.
+
+**Why this regime is fixed, not searched.** In the exploratory P1 runs
+(seed 2026, seen data), this was the only cell where the final-round `B`
+parameter norm (15.1) and head parameter norm (14.0) were comparable. These
+are Frobenius norms of final weights from one seed: a **proxy** for, not a
+measurement of, the per-round update norms that W2 clips. W3 measures the
+update norms directly (below) before W2 runs. Using a regime picked from seen
+data is a deviation from a clean design. It is acceptable here because P1
+used a different seed and both studies compare arms *within* the regime. It
+is still recorded as **Deviation 1**.
+
+**What the seed controls.** The run `seed` fixes the client partition, the
+validation split, head initialization, client shuffles, stragglers and DP
+noise. Below, the "run-seed" factor means all of these together. Only the
+frozen LoRA `A` draw moves to `adapter-seed`.
+
+## W3 — `A`-seed variance decomposition (runs first)
+
+**Mechanism.** `adapter-seed` seeds only the frozen LoRA `A` draw
+(`-1`, the default, uses the run seed exactly as before). The test
+`test_adapter_seed_changes_only_a` checks that a different `adapter-seed`
+changes only `A`, and that `adapter-seed` equal to the run seed reproduces
+the default draw bit-for-bit [code]. Against the code before this change,
+the default reproduces the full model `state_dict` bit-for-bit (SHA-256 of
+all tensors, r = 2 and r = 8, frozen and trainable `A`, seed 2040)
+[verified 2026-12-08, one-off check; script and output in the Appendix].
+
+**H3.** Over the run-to-run variance of `selected_validation_accuracy`, the
+`A`-draw component is not negligible against the run-seed component.
+
+**Sweep** `configs/sweeps/w3_adapter_seed.toml` (`w3_adapter_seed_v1`), no
+DP, no selection:
+
+- `measure`: 3 variants × 10 adapter seeds (101–110) × 3 run seeds
+  (2040–2042) = 90 runs.
+- `anchor`: `head_only` at the 3 run seeds = 3 runs. It answers whether `B`
+  matters in this regime at all.
+
+**Analysis (fixed now; `scripts/w2w3_decisions.py w3`).** For each variant,
+fit a two-way crossed random-effects model with one observation per cell:
+
+`y_ij = μ + a_i + d_j + e_ij`, with `i` the adapter seed (10 levels) and `j`
+the run seed (3 levels).
+
+- Mean squares `MS_A`, `MS_D`, `MS_E` with df 9, 2 and 18. Descriptive
+  method-of-moments estimates: `σ²_a = (MS_A − MS_E)/3`,
+  `σ²_d = (MS_D − MS_E)/10`, `σ²_e = MS_E`, truncated at 0. `σ²_e` absorbs
+  the interaction and evaluation noise.
+- `F = MS_A/MS_E` is distributed as `(1 + 3θ)·F(9, 18)`, with
+  `θ = σ²_a/σ²_e`. All inference on the `A`-draw component uses this exact
+  relation; there is no bootstrap.
+- **Detectable:** `F > F_0.95(9, 18)` (≈ 2.46), i.e. p < 0.05.
+- **Upper bound on `σ_a`** (conservative, ≥ 90% coverage by Bonferroni):
+  - `θ_U = max(0, (F / F_0.05(9, 18) − 1)/3)`, with `F_0.05(9, 18)` ≈ 0.338;
+  - `σ²_e,U = 18·MS_E / χ²_0.05(18)`, with `χ²_0.05(18)` ≈ 9.39;
+  - `σ_a,U = √(θ_U · σ²_e,U)`.
+- **Negligible:** `σ_a,U < 0.5 pp`, about half the evaluation-noise SE of a
+  two-model difference (0.92 pp, C1 protocol). Neither detectable nor
+  negligible is **inconclusive**.
+- **Power note [derived].** With `F` ≈ 1, "negligible" needs `σ_e` below
+  about 0.45 pp. At a typical `σ_e` near 0.8 pp, `σ_a,U` is about 0.9 pp, so
+  "inconclusive" is the likely outcome when there is no `A` effect. The
+  design can show a large `A` effect, but it can certify a small one only if
+  the residual noise is small.
+- **Primary variant:** FFA r = 8. It alone drives the outcome and the C1–C4
+  guidance. The r = 2 and dynamic variants are secondary. For them,
+  "detectable" uses Holm-adjusted p over all three variants; they are
+  reported, but they do not change the outcome.
+- `σ²_a` versus `σ²_d`: no ordering claim. `σ²_d` rests on 2 df. Both are
+  reported as descriptive point estimates, with the exact 90% interval for
+  `θ`.
+- `anchor`: `B` gain = mean over run seeds of (FFA r = 8 score averaged over
+  adapter seeds − head-only score at that run seed).
+
+**Pre-registered interpretation (primary variant).**
+
+- **`B` gain < 1.0 pp:** `B` contributes little in this regime, so a small
+  `σ²_a` is expected trivially. W3 is reported as uninformative about
+  regimes where `B` matters, whatever the components are.
+- **Detectable:** multi-seed claims in C1–C4 must vary `adapter-seed` and
+  `seed` independently.
+- **Negligible (and `B` gain ≥ 1.0 pp):** pooling the two seeds, as all
+  earlier runs did, is licensed **in this regime only**. That is still a
+  reportable methodological check.
+- **Inconclusive:** report `F`, p, `σ_a,U` and the components, and use
+  crossed seeds in confirmatory runs.
+
+Secondary (descriptive only):
+
+- The same decomposition for test accuracy.
+- For the dynamic variant: final mean trainable rank and cumulative uplink.
+  The `A` draw decides which components exist to be frozen.
+- Per-round pre-clip head and adapter norms, the adapter's squared-norm
+  share, and the clients over the clip, for every adapter run.
+- The run-seed factor also changes which images are in the validation
+  split, so `σ²_d` includes evaluation-set variation. The write-up says so.
+- The run-to-run SD of the FFA r = 8 score, used to restate W2's thresholds.
+
+## W2 — head/adapter clip split (runs second, gated)
+
+**Scope: an allocation under a noise model, not a DP claim.** In the C1
+pilot P0 at ε = 8 (two rank policies, one seed, 256 records per client,
+10 clients), neither run learned [measured]. At that ε the noise norm is far above
+the clip [derived]. W2 therefore runs at ε ∈ {1e4, 1e3, 1e2}, which are
+noise levels, not meaningful privacy. Its result is about how one clip
+budget is split under isotropic Gaussian noise. A DP claim would likely need
+many more simulated clients (N = 100–1000) or record-level DP [inferred],
+and is out of scope here.
+
+**Mechanism.** `clip-groups = head_adapter` clips the head coordinates to
+`C·√f` and the adapter coordinates to `C·√(1−f)`. Here `C =
+client-update-clip = 1` and `f = head-clip-fraction`. The noise is one
+isotropic Gaussian mechanism, so `f` is the only free knob: it moves clip
+budget between groups, not noise. Because the squared bounds sum to `C²`,
+every clipped delta has norm ≤ `C`. Every mechanism in the code (vanilla,
+smpc, lightdp) calibrates its data-independent noise only through the
+sensitivity `2C`, so that sensitivity, the noise and the accountant are
+unchanged for all three [derived + code]. The reported ε is still not a
+validated guarantee (RESEARCH_STANDARDS). The tests
+`test_group_bounds_preserve_the_joint_sensitivity` and
+`test_head_adapter_clipping_respects_every_bound` check the bound.
+
+**Gate (fixed now; `scripts/w2w3_decisions.py gate` on the finished W3
+sweep).** The script requires the W3 manifest to be `finished` and all cells
+to share one `code_sha256`. It writes `w2_gate.json` into the W3 sweep
+directory; the launcher copies it into the W2 sweep directory, because the
+engine itself does not enforce the gate. W2 runs only if all three hold in
+W3's FFA r = 8 runs:
+
+1. The mean `mean_preclip_adapter_sq_share` over runs and rounds is in
+   [0.05, 0.95]. Otherwise one group carries almost no update mass, and a
+   split can only take budget from the group that uses it.
+2. The mean fraction of clients whose pre-clip norm exceeds `C = 1` is
+   ≥ 0.5. Otherwise clipping rarely binds, and `f` changes little.
+3. The `anchor` `B` gain is ≥ 1.0 pp.
+
+The no-DP trajectory stands in for the DP one here. That is a proxy, and the
+write-up says so. If the gate fails, W2 is not run. The failed check and its
+values are reported as the W2 result: its premise does not hold at this
+scale.
+
+**H2.** At equal noise, some split `f` gives higher validation accuracy than
+one joint clip, and neither tuning the joint clip `C` nor tuning the head's
+learning rate under a joint clip closes the gap.
+
+**Sweep** `configs/sweeps/w2_clip_split.toml` (`w2_clip_split_v1`):
+
+1. **`split`**:
+   - Seed 2050.
+   - Arms: `joint` and `head_adapter`.
+   - `f` ∈ {0.2, 0.5, 0.8}. 0.2 is about the head's share of the FFA r = 8 upload.
+   - Noise levels: SMPC-DP with ε ∈ {1e4, 1e3, 1e2}.
+   - Selection: the (`f`, noise) group with the largest `head_adapter − joint`
+     gap, if ≥ 1.0 pp. The tie rule reduces to "larger gap", because no cost
+     is declared.
+2. **`confirm`**: seeds 2051–2053 at the selected (`f`, noise). Confirmed if
+   the mean gap over the 3 seeds is ≥ 1.0 pp.
+3. **`joint_c_control`** (runs only if `confirm` passes): joint clipping at
+   `C` ∈ {0.5, 2.0}, at the selected noise level and seeds 2051–2053. Noise
+   scales with `C`, as it would when a practitioner tunes `C`.
+4. **`lr_control`** (runs only if `confirm` passes): joint clipping with the
+   head's local learning rate at {0.25, 0.5, 2, 4} × lr (`head-lr-multiplier`;
+   the adapter's rate fixed), at the selected noise level and seeds
+   2051–2053. When clipping binds, a split acts much like a per-group step
+   size; a tuned joint `C` rescales both groups together, so it cannot
+   separate the two. This arm can.
+
+**Thresholds and error rates.** The only SE estimate available is
+evaluation noise: about 0.92 pp for a two-model difference (C1 protocol).
+Training-seed variance is not in it, so every SE below is a **lower bound**,
+and every false-pass rate is **understated** until W3 measures seed variance.
+
+- `split` bar, 1.0 pp, about 1.1 SE: a deliberately low screening bar.
+  Against evaluation noise alone, about 1 − 0.86⁹ ≈ 74% of no-effect sweeps
+  still select one of the 9 groups. `confirm` is the guard.
+- `confirm` bar, 1.0 pp on a 3-seed mean with SE ≥ 0.53 pp, about 1.9 SE:
+  a false-pass rate of about 3% against evaluation noise alone, and higher
+  once seed variance is included.
+- After W3, the write-up restates both rates with the measured run-to-run
+  SD. The bars themselves do not change.
+
+**Joint-arm duplicates.** The `joint` arm ignores `f`, so its three cells
+per noise level are the same computation. The engine compares each
+`head_adapter` cell with the joint copy at the same `f`, so the copies are
+not pooled. Private aggregation averages in arrival order, so the copies may
+differ in floating point [inferred]. Determinism check, fixed now: if
+copies differ by more than 0.5 pp, the selection is reported as possibly
+driven by aggregation-order noise. The copies cost 6 of the 18 `split` runs,
+and one failed copy leaves `split` incomplete.
+
+**Pre-registered interpretation.**
+
+- **Gate fails:** W2 is not run; reported as above.
+- **`split` ends `no_eligible_group`:** no split helps by ≥ 1 pp at this
+  scale. This is the W2 falsifier and is reported as a negative result.
+- **`confirm` ends `not_confirmed`:** the selection-seed gain did not
+  replicate. Report it as not supported.
+- **Control falsifiers** (`scripts/w2w3_decisions.py control`). Each
+  takes the best control level on the confirm seeds, which favours the
+  controls and is conservative for H2. They are applied in this order:
+  1. **Best `lr_control` mean within 0.5 pp of the confirmed `head_adapter`
+     mean (or above it):** the gain is reproduced by a per-group step size,
+     so it is not reported as a clip-split effect.
+  2. **Otherwise, best `joint_c_control` mean within 0.5 pp (or above):**
+     the gain is attributed to clip tuning, not to the split.
+- **A control stage incomplete** (`control` exits 2): no verdict. The
+  confirmed gain is reported as uncontrolled and cannot support H2.
+- **Confirmed and neither control closes the gap:** report it as an
+  exploratory CPU-scale effect of the clip split under a noise model, at one
+  noise level. Before it is a thesis claim, it needs a replication with many
+  clients or at real ε.
+
+**Secondary analysis (descriptive, not decisions):**
+
+- Per-round `mean_preclip_head_norm`, `mean_preclip_adapter_norm` and
+  `mean_preclip_adapter_sq_share` from `train_rounds.csv`.
+- `clients_head_clipped` and `clients_adapter_clipped`.
+- All noise levels side by side.
+
+If the adapter's squared-norm share under joint clipping is already near
+`1 − f` for the selected `f`, the split barely changes the allocation, and
+the write-up says so.
+
+## Order and gating
+
+1. Wait for `20261208T_c1_dp_rank_v1` to finish. Changing `src/` earlier
+   would trip its code-fingerprint check on resume. Analyse and audit C1
+   before anything else.
+2. Apply the W2/W3 change and run the test suite (verification before the
+   requested runs).
+3. The integrity auditor reviews this protocol and both specs
+   (APPROVE/BLOCK).
+4. Run W3, then `scripts/w2w3_decisions.py gate` and `w3` on it. If the
+   gate passes, run W2, then `scripts/w2w3_decisions.py control` on it. All
+   of this is chained and runs unattended; the engine and the decision
+   script are the only decision-makers.
+5. The results analyst writes up each sweep, and the integrity auditor
+   reviews the write-up before it enters this file.
+
+## Deviations
+
+1. The regime is fixed from seen P1 data, using a final-weight norm proxy.
+   See *Why this regime is fixed* above. The C1 seed-2029 result for this
+   cell (+1.26 pp) has also been seen. The anchor uses fresh seeds
+   2040–2042, so there is no winner's-curse effect on the anchor itself.
+2. Pre-clip per-group norms are reported to the server unprivatized. They
+   are simulation diagnostics; a deployment would have to drop them or
+   privatize them.
+3. W2's gate uses no-DP trajectories as a proxy for the DP ones.
+
+## Revision history
+
+- **Revision 2 (2026-12-08, before any run).**
+  - W3 now runs first, with 10 adapter seeds instead of 5 (df 9 instead of
+    4) and a `head_only` anchor.
+  - The W3 interpretation is now operational: detectable, negligible and
+    inconclusive are defined, and the bootstrap model and RNG seed are
+    fixed.
+  - W2 is now gated on W3's measured norm shares, clip binding and `B` gain.
+  - W2's SE claims are restated as evaluation-noise lower bounds, with the
+    family-wise selection rate given.
+  - W2 gains a tuned-joint-`C` control stage, and its seeds moved from
+    2030–2033 to 2050–2053 to avoid C1's 3090 seed set.
+  - W2 is scoped as a clip split under a noise model, not a DP claim.
+  - New diagnostics: `mean_preclip_adapter_sq_share`; no-DP runs also log
+    `mean_preclip_update_norm` and `clients_over_clip`.
+  - Sources: the integrity-auditor BLOCK (W2 SE misquote, W3 interpretation)
+    and a peer critique (gating, power, scope, confound control).
+
+- **Revision 3 (2026-12-08, before any run).**
+  - The W3 bootstrap is replaced by the exact F relation. The bootstrap from
+    truncated estimates could license pooling when `σ̂²_a` truncated to 0.
+    "Detectable" is now the F test, "negligible" uses a conservative upper
+    bound on `σ_a`, and the power note is added.
+  - FFA r = 8 is the primary variant; the others use Holm.
+  - The gate, the W3 analysis and the W2 control falsifier are scripted in
+    `scripts/w2w3_decisions.py`, which replaces `scripts/w2_gate.py`. The
+    gate checks that the manifest is finished and that all cells share one
+    code fingerprint.
+  - The ε = 8 evidence is restated as the single-seed P0 pilot. The 3% rate is
+    qualified. The timing source is corrected. The C1 result is added as
+    context.
+  - Source: the integrity-auditor BLOCK on revision 2.
+
+- **Revision 4 (2026-12-08, before any run).**
+  - W2 gains the `lr_control` stage, using the new `head-lr-multiplier` key
+    (default 1.0, the original single-group optimizer). The `control` rule
+    now applies both falsifiers.
+  - `gate` requires only the FFA r = 8 cells and the anchor to be complete.
+    The other two variants are not needed for it.
+  - Records with missing keys are now filled from frozen legacy values, not
+    live defaults (CHANGELOG). This is engineering, with no effect on any
+    decision here.
+  - Source: a peer follow-up (learning-rate confound, default drift) and
+    the third audit's non-blocking notes.
+
+## Appendix: default `A` draw check (2026-12-08)
+
+The script below was run with the venv Python (`-I`), once with the
+pre-change `src/` and once with the patched `src/` as its argument. Both
+printed `4ca0a4eee0207e1eb3f42e7dffc86857f91af44ff92af7c2089165715c8a83e7`
+[measured]. The hash depends on the torch build, so it is a record of this
+check, not a portable fixture.
+
+```python
+import sys, hashlib
+sys.path.insert(0, sys.argv[1])
+from lightdp_fl.adapters.resnet import ResNetAdapterClassifier
+h = hashlib.sha256()
+for rank, train_a in ((2, False), (8, False), (8, True)):
+    m = ResNetAdapterClassifier(rank=rank, alpha=16.0, seed=2040, train_a=train_a,
+                                use_pretrained=False)
+    for k, v in m.state_dict().items():
+        h.update(k.encode()); h.update(v.cpu().numpy().tobytes())
+print(h.hexdigest())
+```
+
+## Results
+
+*None yet.*

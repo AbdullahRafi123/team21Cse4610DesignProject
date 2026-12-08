@@ -1,0 +1,111 @@
+# W2 — head/adapter clip split under a Gaussian noise model. The epsilons
+# below are noise levels, not meaningful privacy: in the C1 pilot P0 at
+# epsilon = 8 (2 rank policies, single seed, 10 clients, 256 records each)
+# neither run learned. Pre-registered staged
+# sweep (docs/SWEEPS.md). Every run and decision rule is fixed here before
+# execution; the engine applies the rules to validation metrics only.
+# Edit this file -> new sweep id/version, never mid-run.
+#
+#   python scripts/run_sweep.py --spec configs/sweeps/w2_clip_split.toml --dry-run
+#   python scripts/run_sweep.py --spec configs/sweeps/w2_clip_split.toml \
+#       --sweep-run-id <UTC-date>T_w2_clip_split_v1 --backend simulation --device cpu
+
+[sweep]
+id = "w2_clip_split_v1"
+protocol = "docs/protocols/2026-12_w2_w3_clip_split_adapter_seed.md"
+description = """Does splitting the client-update clip budget between the linear head \
+and the FFA-LoRA B coordinates beat one joint clip at equal (epsilon, delta)?"""
+rounds = 16
+retries = 1
+reuse = "sweep"
+
+# Runs only after W3 and only if the W3 gate passes (protocol, "Order and
+# gating"). Fixed regime: the P1 cell where the final B and head parameter
+# norms were comparable, a proxy only (1,024 records, lr 0.05, 3 local
+# epochs; protocol, "Why this regime is fixed").
+[sweep.base]
+image-size = 64
+adapter-method = "ffa_lora"
+lora-rank = 8
+lora-alpha = 16.0
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 1024
+local-learning-rate = 0.05
+local-epochs = 3
+client-update-clip = 1.0
+method = "smpc_dp"
+epsilon = 1000.0
+
+# Stage 1: pick the split and noise level on one selection seed.
+# The joint arm ignores head-clip-fraction, so its 3 copies per noise level
+# are the same computation; each head_adapter cell is compared with the joint
+# copy at its own f, and the spread of the copies is a determinism check
+# (6 of the 18 runs).
+[[stage]]
+name = "split"
+seeds = [2050]
+variants = [{ clip-groups = "joint" }, { clip-groups = "head_adapter" }]
+[stage.grid]
+head-clip-fraction = [0.2, 0.5, 0.8]   # 0.2 ~ head share of FFA r8 upload (5,130 / 25,610)
+noise = [
+  { method = "smpc_dp", epsilon = 10000.0 },
+  { method = "smpc_dp", epsilon = 1000.0 },
+  { method = "smpc_dp", epsilon = 100.0 },
+]
+[stage.select]
+metric = "selected_validation_accuracy"
+treatment = { clip-groups = "head_adapter" }
+control = { clip-groups = "joint" }
+# 1.0 pp is a deliberately low screening bar: against evaluation noise alone
+# (SE ~0.92 pp per two-model difference; seed variance unmeasured, so this
+# is a lower bound) about 74% of no-effect sweeps still select one of the
+# 9 groups. The confirm stage is the guard. Ties: the larger gap wins.
+min-gap = 1.0
+
+# Stage 2: confirm the selected (fraction, noise) on fresh seeds.
+[[stage]]
+name = "confirm"
+kind = "confirm"
+from = "split"
+seeds = [2051, 2052, 2053]
+[stage.select]
+metric = "selected_validation_accuracy"
+treatment = { clip-groups = "head_adapter" }
+control = { clip-groups = "joint" }
+min-gap = 1.0
+require = "mean"       # SE of the 3-seed mean gap >= ~0.53 pp (eval noise only; lower bound)
+
+# Stage 3 (runs only if confirm passes): tuned-joint-clip control at the
+# selected noise level and the confirm seeds. If joint clipping at C = 0.5 or
+# C = 2.0 comes within 0.5 pp of the confirmed head_adapter mean, the gain is
+# attributed to clip tuning, not to the split (protocol, control falsifiers).
+[[stage]]
+name = "joint_c_control"
+from = "split"
+requires = ["confirm"]
+seeds = [2051, 2052, 2053]
+variants = [{ clip-groups = "joint" }]
+[stage.grid]
+client-update-clip = [0.5, 2.0]
+
+# Stage 4 (runs only if confirm passes): learning-rate control. A clip split
+# acts much like a per-group step size, so joint clipping with the head at
+# {0.25, 0.5, 2, 4} x the local learning rate (adapter lr fixed) is run at the
+# selected noise level and the confirm seeds. If the best of these comes
+# within 0.5 pp of the confirmed head_adapter mean, the gain is reproduced by
+# a per-group step size and is not reported as a clip-split effect
+# (protocol, control falsifiers; this one is applied first).
+[[stage]]
+name = "lr_control"
+from = "split"
+requires = ["confirm"]
+seeds = [2051, 2052, 2053]
+variants = [{ clip-groups = "joint" }]
+[stage.grid]
+head-lr-multiplier = [0.25, 0.5, 2.0, 4.0]

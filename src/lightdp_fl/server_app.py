@@ -23,31 +23,39 @@ from .data import load_test_data, load_validation_data, partition_record_counts,
 from .model import build_model, model_description
 from .privacy import calibrate, eps_from_rho
 from .progress import feature_progress_callback, start_progress_monitor
-from .run_tracking import machine_identity, new_run_identity
+from .run_tracking import code_fingerprint, machine_identity, new_run_identity
 from .strategy import PrivateFedAvgStrategy, StandardFedAvgStrategy
-from .training import evaluate_global
+from .training import evaluate_global, group_clip_bounds
 
 
 def _source_provenance() -> dict[str, str | bool | None]:
-    """Return Git revision and dirty-state when the run comes from a checkout."""
+    """Return Git revision, dirty state, and a fingerprint of the running code.
+
+    Git is queried in the package's own checkout, not the process working
+    directory, because simulation launchers may start the server elsewhere.
+    ``code_sha256`` identifies the exact source even in a dirty worktree.
+    """
+    provenance: dict[str, str | bool | None] = {"code_sha256": code_fingerprint()}
+    checkout = Path(__file__).resolve().parent
     try:
         revision = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
+            ["git", "-C", str(checkout), "rev-parse", "HEAD"],
             check=True,
             capture_output=True,
             text=True,
         ).stdout.strip()
         dirty = bool(
             subprocess.run(
-                ["git", "status", "--porcelain"],
+                ["git", "-C", str(checkout), "status", "--porcelain"],
                 check=True,
                 capture_output=True,
                 text=True,
             ).stdout.strip()
         )
-        return {"git_revision": revision, "git_worktree_dirty": dirty}
+        provenance.update(git_revision=revision, git_worktree_dirty=dirty)
     except (OSError, subprocess.CalledProcessError):
-        return {"git_revision": None, "git_worktree_dirty": None}
+        provenance.update(git_revision=None, git_worktree_dirty=None)
+    return provenance
 
 
 def _stage_completed_run(cfg: RunConfig, metadata: dict[str, object]) -> None:
@@ -303,6 +311,8 @@ def server_fn(context: Context) -> ServerAppComponents:
                 freeze_tolerance=cfg.rank_freeze_tolerance,
                 warmup_rounds=cfg.rank_warmup_rounds,
                 update_interval=cfg.rank_update_interval,
+                policy=cfg.rank_policy,
+                noise_z=cfg.rank_noise_z,
             ),
         )
     if not cfg.resume:
@@ -329,6 +339,10 @@ def server_fn(context: Context) -> ServerAppComponents:
                 "mechanism": cfg.method,
                 "unit": "client_model_update",
                 "client_update_l2_clip": cfg.client_update_clip,
+                "clip_groups": cfg.clip_groups,
+                "group_l2_clips": (
+                    group_clip_bounds(cfg) if cfg.clip_groups == "head_adapter" else None
+                ),
                 "calibration": calibration.to_dict(),
                 "status": (
                     "research calibration adapted from the clipped-gradient pipeline; "
@@ -537,6 +551,7 @@ def server_fn(context: Context) -> ServerAppComponents:
     else:
         min_fit = cfg.num_clients - cfg.max_stragglers
         strategy = PrivateFedAvgStrategy(
+            calibration=calibration,
             fraction_fit=1.0,
             min_fit_clients=min_fit,
             min_available_clients=min_fit,

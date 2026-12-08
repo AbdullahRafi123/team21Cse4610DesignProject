@@ -36,6 +36,7 @@ from .adapters.codec import ParameterCodec, array_bytes
 from .adapters.rank import RankController, RankPlan
 from .config import RunConfig, comparable_config
 from .model import arrays_to_flat, flat_to_arrays
+from .privacy import Calibration, aggregate_noise_variance
 from .run_tracking import machine_id
 
 CHECKPOINT_SCHEMA_VERSION = 2
@@ -204,21 +205,65 @@ class StandardFedAvgStrategy(FedAvg):
             row.update(self.round_plan.summary())
         return row
 
+    def _group_norm_row(self, uploads: list[FitRes], include_joint: bool = False) -> dict[str, Any]:
+        """Pre-clip client delta norms of the head and adapter groups.
+
+        ``mean_preclip_adapter_sq_share`` is the client mean of
+        ``|adapter|^2 / |delta|^2``: the share of the joint clip budget the
+        adapter uses when clipping binds. ``include_joint`` adds the joint
+        norm and the number of clients above ``client-update-clip`` for runs
+        without DP, whose rows do not otherwise carry them. A simulation
+        diagnostic (clients report it unprivatized). Empty for the
+        non-adapter model, whose train_rounds.csv schema is unchanged.
+        """
+        if not self.cfg.uses_adapters:
+            return {}
+
+        def mean(key: str) -> float:
+            values = [float(r.metrics[key]) for r in uploads if key in r.metrics]
+            return float(np.mean(values)) if values else 0.0
+
+        shares = [
+            float(r.metrics["adapter_update_norm"]) ** 2 / float(r.metrics["update_norm"]) ** 2
+            for r in uploads
+            if "adapter_update_norm" in r.metrics and float(r.metrics.get("update_norm", 0.0)) > 0.0
+        ]
+        row: dict[str, Any] = {
+            "mean_preclip_head_norm": mean("head_update_norm"),
+            "mean_preclip_adapter_norm": mean("adapter_update_norm"),
+            "mean_preclip_adapter_sq_share": float(np.mean(shares)) if shares else 0.0,
+        }
+        if include_joint:
+            row["mean_preclip_update_norm"] = mean("update_norm")
+            row["clients_over_clip"] = sum(
+                int(float(r.metrics.get("update_norm", 0.0)) > self.cfg.client_update_clip)
+                for r in uploads
+            )
+        return row
+
     def _finish_round(self, global_round: int, merged: list[np.ndarray],
-                      row: dict[str, Any]) -> Parameters:
+                      row: dict[str, Any], noise_variance: float = 0.0) -> Parameters:
         if self.rank_controller is not None and self.codec is not None:
             b_matrices = self.codec.b_matrices(merged)
-            self.rank_controller.update(global_round, b_matrices)
+            self.rank_controller.update(global_round, b_matrices, noise_variance)
             next_plan = self.rank_controller.plan
             for name, layer in next_plan.layers.items():
                 importance = self.rank_controller.importance(name, b_matrices[name])
+                signal = self.rank_controller.signal_energy(name, b_matrices[name])
+                noise = self.rank_controller.noise_total[name]
                 self.rank_history.append({
                     "round": global_round,
                     "layer": name,
+                    "rank_policy": self.rank_controller.settings.policy,
+                    "aggregate_noise_variance": noise_variance,
                     "allocated_next": layer.allocated,
                     "trainable_next": len(layer.trainable),
                     "trainable_indices_next": " ".join(map(str, layer.trainable)),
                     "importance": " ".join(f"{value:.6g}" for value in importance[:layer.allocated]),
+                    "signal_energy": " ".join(f"{value:.6g}" for value in signal[:layer.allocated]),
+                    "accumulated_noise_variance": " ".join(
+                        f"{value:.6g}" for value in noise[:layer.allocated]
+                    ),
                 })
             write_csv(self.out / "rank_schedule.csv", self.rank_history)
         self.train_history.append(row)
@@ -262,6 +307,7 @@ class StandardFedAvgStrategy(FedAvg):
             "weighted_train_loss": weighted_loss,
             "mean_client_local_seconds": float(np.mean(train_times)) if train_times else 0.0,
             "failures": len(failures),
+            **self._group_norm_row(successful, include_joint=True),
             **self._communication_row(successful),
         }
         parameters = self._finish_round(global_round, merged, row)
@@ -277,6 +323,12 @@ class PrivateFedAvgStrategy(StandardFedAvgStrategy):
     """
 
     aggregation_name = "uniform_client_mean"
+
+    def __init__(self, *args: Any, calibration: Calibration | None = None, **kwargs: Any) -> None:
+        if calibration is None:
+            raise ValueError("Private FedAvg needs the privacy calibration")
+        self.calibration = calibration
+        super().__init__(*args, **kwargs)
 
     def aggregate_fit(
         self,
@@ -308,6 +360,14 @@ class PrivateFedAvgStrategy(StandardFedAvgStrategy):
         new_upload = flat_to_arrays(arrays_to_flat(base_upload, device) + mean_update, base_upload)
         merged = self._merge(new_upload)
 
+        noise_variance = aggregate_noise_variance(
+            self.cfg.method,
+            self.calibration,
+            len(active_results),
+            self.cfg.num_clients,
+            self.cfg.max_colluders,
+            self.cfg.max_stragglers,
+        )
         examples = sum(result.num_examples for result in active_results)
         losses = [float(result.metrics.get("train_loss", 0.0)) for result in active_results]
         update_norms = [float(result.metrics.get("update_norm", 0.0)) for result in active_results]
@@ -321,11 +381,23 @@ class PrivateFedAvgStrategy(StandardFedAvgStrategy):
             "adapter_method": self.cfg.adapter_method,
             "aggregation": self.aggregation_name,
             "privacy_method": self.cfg.method,
+            "aggregate_noise_variance": noise_variance,
             "client_update_clip": self.cfg.client_update_clip,
             "mean_preclip_update_norm": float(np.mean(update_norms)) if update_norms else 0.0,
             "clients_clipped": sum(
                 int(result.metrics.get("update_clipped", 0)) for result in active_results
             ),
+            "clip_groups": self.cfg.clip_groups,
+            "head_clip_fraction": (
+                self.cfg.head_clip_fraction if self.cfg.clip_groups == "head_adapter" else ""
+            ),
+            "clients_head_clipped": sum(
+                int(result.metrics.get("head_clipped", 0)) for result in active_results
+            ),
+            "clients_adapter_clipped": sum(
+                int(result.metrics.get("adapter_clipped", 0)) for result in active_results
+            ),
+            **self._group_norm_row(active_results),
             "local_epochs": self.cfg.local_epochs,
             "learning_rate": self.cfg.local_learning_rate,
             "mean_train_loss": float(np.mean(losses)) if losses else 0.0,
@@ -333,7 +405,7 @@ class PrivateFedAvgStrategy(StandardFedAvgStrategy):
             "failures": len(failures),
             **self._communication_row(active_results),
         }
-        parameters = self._finish_round(global_round, merged, row)
+        parameters = self._finish_round(global_round, merged, row, noise_variance)
         return parameters, {
             "active_clients": len(active_results),
             "missing_clients": missing,

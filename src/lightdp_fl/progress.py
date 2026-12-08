@@ -35,7 +35,28 @@ def write_client_progress(
     total: int,
     status: str = "training",
 ) -> None:
-    """Atomically publish the latest microbatch state for one client."""
+    """Atomically publish the latest microbatch state for one client.
+
+    Progress files are diagnostics only. On Windows, ``os.replace`` fails with
+    ``PermissionError`` while the server's monitor has the target open, so the
+    write is retried briefly and then skipped. A progress update must never
+    fail a client's training round.
+    """
+    try:
+        _write_progress_file(progress_dir, round_id, client_id, completed, total, status)
+    except OSError:
+        pass
+
+
+def _write_progress_file(
+    progress_dir: Path,
+    round_id: int,
+    client_id: int,
+    completed: int,
+    total: int,
+    status: str,
+    attempts: int = 5,
+) -> None:
     client_dir = progress_dir / f"round_{round_id:04d}"
     client_dir.mkdir(parents=True, exist_ok=True)
     path = client_dir / f"client_{client_id:04d}.json"
@@ -49,7 +70,17 @@ def write_client_progress(
     }
     temp_path = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     temp_path.write_text(json.dumps(payload) + "\n", encoding="utf-8")
-    os.replace(temp_path, path)
+    try:
+        for attempt in range(attempts):
+            try:
+                os.replace(temp_path, path)
+                return
+            except PermissionError:
+                if attempt == attempts - 1:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def start_progress_monitor(

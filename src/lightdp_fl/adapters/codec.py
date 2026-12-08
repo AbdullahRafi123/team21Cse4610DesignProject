@@ -18,12 +18,17 @@ upload layout
 Method             global/download        upload
 =================  =====================  =====================
 none (hybrid CNN)  all model parameters   all model parameters
+head_only          head                   head
 lora               head + A + B           head + A + B
 ffa_lora           head + B               head + B
 dynamic_ffa_lora   head + B[:, :alloc]    head + B[:, trainable]
 =================  =====================  =====================
 
-``A`` is regenerated from the run seed for the FFA variants and never sent.
+``A`` is regenerated from ``adapter-seed`` (by default the run seed) for the
+FFA variants and never sent.
+``head_only`` is the control for every adapter method: the same frozen
+backbone and LoRA layers, but ``B`` stays at its zero initialization, so the
+model is a linear probe on frozen ``layer4`` features.
 """
 from __future__ import annotations
 
@@ -52,7 +57,7 @@ class ParameterCodec:
                 raise ValueError("adapter-method requires a model with LoRA layers")
             train_a = cfg.adapter_method == "lora"
             names = [name for name in parameters if name.startswith("head.")]
-            for module_name in self.adapters:
+            for module_name in self.adapters if cfg.adapter_method != "head_only" else ():
                 if train_a:
                     names.append(f"{module_name}.lora_A")
                 names.append(f"{module_name}.lora_B")
@@ -189,6 +194,8 @@ class ParameterCodec:
             "lora_alpha": self.cfg.lora_alpha if self.cfg.uses_adapters else None,
             "lora_A": (
                 None if not self.cfg.uses_adapters
+                else "unused: B fixed at zero (head-only control)"
+                if self.cfg.adapter_method == "head_only"
                 else "trained and communicated" if self.cfg.adapter_method == "lora"
                 else "frozen; regenerated from seed, never communicated"
             ),

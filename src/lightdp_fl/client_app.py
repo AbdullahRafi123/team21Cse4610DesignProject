@@ -15,10 +15,15 @@ from .adapters.codec import ParameterCodec
 from .adapters.rank import RankPlan
 from .config import RunConfig
 from .data import load_client_data, resolve_device
-from .model import build_model
+from .model import arrays_to_flat, build_model
 from .privacy import Calibration
 from .progress import feature_progress_callback, write_client_progress
-from .training import local_trainer, protect_client_update
+from .training import (
+    local_trainer,
+    protect_client_update,
+    update_group_norms,
+    upload_head_mask,
+)
 
 
 def _calibration_from_config(config: dict[str, Scalar]) -> Calibration | None:
@@ -101,6 +106,7 @@ class FederatedCifarClient(NumPyClient):
             progress_callback=report_progress,
         ))
         arrays = self.codec.upload(self.model, plan)
+        upload_names = self.codec.global_names if self.cfg.uses_adapters else None
         if self.cfg.method != "no_dp":
             calibration = _calibration_from_config(config)
             if calibration is None:
@@ -113,8 +119,15 @@ class FederatedCifarClient(NumPyClient):
                 server_round,
                 calibration,
                 self.device,
+                upload_names=upload_names,
             )
             metrics.update(privacy_metrics)
+        elif upload_names is not None:
+            # Diagnostic only: per-group delta norms of the unprotected upload.
+            delta = arrays_to_flat(arrays, self.device) - arrays_to_flat(initial_upload, self.device)
+            metrics.update(update_group_norms(
+                delta, upload_head_mask(upload_names, initial_upload, self.device)
+            ))
         write_client_progress(
             progress_dir, server_round, self.partition_id,
             total_microbatches, total_microbatches, status="complete",

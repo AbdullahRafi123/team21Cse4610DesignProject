@@ -128,6 +128,29 @@ Under dynamic rank, the dimension of the noised vector changes between rounds.
 The calibration is per-coordinate and clip-based, so it is unaffected, but
 this should be stated in any write-up.
 
+**Noise bias in the rank schedule (research contribution C1).** The private
+strategy adds each round's mean protected delta to the global `B`, so DP noise
+accumulates in every trainable column. For a column with `C_out` coordinates,
+`E‖b̂_i‖² = ‖b_i‖² + C_out·V_i`. Here `V_i` is the sum of the per-round
+aggregate noise variances (`privacy.aggregate_noise_variance`) over the rounds
+in which the column was trained. The same bias inflates the drift between
+schedule updates. The original `rank-policy = energy` ignores this. The
+predicted failure (hypothesis H1.1, not yet measured) is that under DP the
+energy spectrum flattens, so layers grow to `lora-rank`, and drift stays
+high, so nothing freezes.
+
+`rank-policy = debiased` subtracts the expected noise energy plus a margin of
+`rank-noise-z` chi-square standard deviations. It freezes a component when its
+excess change is below either the relative tolerance or that noise margin. The
+inputs are the aggregated (already privatized) `B`, the public seeded `A`, and
+mechanism constants known to the server, so the schedule is post-processing
+and spends no extra privacy budget. This statement is about the simulated
+mechanisms; it is not a cryptographic guarantee. `rank_schedule.csv` records
+the policy, the round's aggregate noise variance, the raw importance, the
+debiased signal energy and the accumulated noise per column. See
+[research/2026-12-08_research_gaps_and_contributions.md](research/2026-12-08_research_gaps_and_contributions.md)
+(C1) and [protocols/2026-12_c1_dp_aware_rank.md](protocols/2026-12_c1_dp_aware_rank.md).
+
 ## 7. Evaluation plan (to be run, not results)
 
 Questions, each comparing `lora`, `ffa_lora`, `dynamic_ffa_lora` at the same
