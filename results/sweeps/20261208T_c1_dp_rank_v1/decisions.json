@@ -1,0 +1,174 @@
+{
+  "regime": {
+    "stage": "regime",
+    "kind": "select",
+    "metric": "selected_validation_accuracy",
+    "rule": "maximize mean({'adapter-method': 'ffa_lora'} - {'adapter-method': 'head_only'}) over seeds; eligible if >= 2.0; ties within 0.5 -> lowest cost ['max-records-per-client', 'local-epochs']",
+    "groups": [
+      {
+        "values": {
+          "max-records-per-client": 256,
+          "local-learning-rate": 0.01,
+          "local-epochs": 1
+        },
+        "treatment": {
+          "2029": 71.31999731063843
+        },
+        "control": {
+          "2029": 70.93999981880188
+        },
+        "gaps_by_seed": {
+          "2029": 0.37999749183654785
+        },
+        "complete": true,
+        "mean_gap": 0.37999749183654785,
+        "cost": 256.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 256,
+          "local-learning-rate": 0.01,
+          "local-epochs": 3
+        },
+        "treatment": {
+          "2029": 72.2599983215332
+        },
+        "control": {
+          "2029": 71.79999947547913
+        },
+        "gaps_by_seed": {
+          "2029": 0.45999884605407715
+        },
+        "complete": true,
+        "mean_gap": 0.45999884605407715,
+        "cost": 768.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 256,
+          "local-learning-rate": 0.05,
+          "local-epochs": 1
+        },
+        "treatment": {
+          "2029": 69.8199987411499
+        },
+        "control": {
+          "2029": 70.38000226020813
+        },
+        "gaps_by_seed": {
+          "2029": -0.5600035190582275
+        },
+        "complete": true,
+        "mean_gap": -0.5600035190582275,
+        "cost": 256.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 256,
+          "local-learning-rate": 0.05,
+          "local-epochs": 3
+        },
+        "treatment": {
+          "2029": 71.16000056266785
+        },
+        "control": {
+          "2029": 71.64000272750854
+        },
+        "gaps_by_seed": {
+          "2029": -0.48000216484069824
+        },
+        "complete": true,
+        "mean_gap": -0.48000216484069824,
+        "cost": 768.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 1024,
+          "local-learning-rate": 0.01,
+          "local-epochs": 1
+        },
+        "treatment": {
+          "2029": 74.73999857902527
+        },
+        "control": {
+          "2029": 74.68000054359436
+        },
+        "gaps_by_seed": {
+          "2029": 0.0599980354309082
+        },
+        "complete": true,
+        "mean_gap": 0.0599980354309082,
+        "cost": 1024.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 1024,
+          "local-learning-rate": 0.01,
+          "local-epochs": 3
+        },
+        "treatment": {
+          "2029": 75.58000087738037
+        },
+        "control": {
+          "2029": 75.26000142097473
+        },
+        "gaps_by_seed": {
+          "2029": 0.31999945640563965
+        },
+        "complete": true,
+        "mean_gap": 0.31999945640563965,
+        "cost": 3072.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 1024,
+          "local-learning-rate": 0.05,
+          "local-epochs": 1
+        },
+        "treatment": {
+          "2029": 73.580002784729
+        },
+        "control": {
+          "2029": 74.6399998664856
+        },
+        "gaps_by_seed": {
+          "2029": -1.0599970817565918
+        },
+        "complete": true,
+        "mean_gap": -1.0599970817565918,
+        "cost": 1024.0
+      },
+      {
+        "values": {
+          "max-records-per-client": 1024,
+          "local-learning-rate": 0.05,
+          "local-epochs": 3
+        },
+        "treatment": {
+          "2029": 76.49999856948853
+        },
+        "control": {
+          "2029": 75.23999810218811
+        },
+        "gaps_by_seed": {
+          "2029": 1.260000467300415
+        },
+        "complete": true,
+        "mean_gap": 1.260000467300415,
+        "cost": 3072.0
+      }
+    ],
+    "status": "no_eligible_group",
+    "selected": null
+  },
+  "confirm": {
+    "stage": "confirm",
+    "status": "skipped",
+    "reason": "gate not met (regime: no_eligible_group)"
+  },
+  "noise": {
+    "stage": "noise",
+    "status": "skipped",
+    "reason": "gate not met (regime: no_eligible_group)"
+  }
+}

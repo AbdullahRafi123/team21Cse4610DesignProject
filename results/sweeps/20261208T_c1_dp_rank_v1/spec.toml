@@ -1,0 +1,88 @@
+# C1 — DP-aware rank control. Pre-registered staged sweep (docs/SWEEPS.md).
+# Every run and every decision rule is fixed here before execution; the
+# engine (src/lightdp_fl/sweep.py) applies the rules to validation metrics
+# only. Edit this file -> new sweep id/version, never mid-run.
+#
+#   python scripts/run_sweep.py --spec configs/sweeps/c1_dp_rank.toml --dry-run
+#   python scripts/run_sweep.py --spec configs/sweeps/c1_dp_rank.toml \n#       --sweep-run-id 20261208T_c1_dp_rank_v1 --backend simulation --device cpu
+
+[sweep]
+id = "c1_dp_rank_v1"
+protocol = "docs/protocols/2026-12_c1_dp_aware_rank.md"
+description = """Find a no-DP regime where FFA-LoRA's B beats a head-only control, \
+confirm it on fresh seeds, then compare rank policies across DP noise levels there."""
+rounds = 16
+retries = 1
+reuse = "sweep"        # reuse only this sweep's own runs (resume); never earlier manual runs
+
+[sweep.base]
+image-size = 64
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-warmup-rounds = 3
+rank-update-interval = 2
+rank-noise-z = 2.0
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+client-update-clip = 1.0
+method = "no_dp"
+epsilon = 0.0
+
+# Stage 1: regime search (no DP). A "regime" is one grid combination.
+[[stage]]
+name = "regime"
+seeds = [2029]         # unseen seed: the manual search used 2026 and was inspected
+variants = [{ adapter-method = "head_only" }, { adapter-method = "ffa_lora" }]
+[stage.grid]
+max-records-per-client = [256, 1024]
+local-learning-rate = [0.01, 0.05]
+local-epochs = [1, 3]
+[stage.select]
+metric = "selected_validation_accuracy"
+treatment = { adapter-method = "ffa_lora" }
+control = { adapter-method = "head_only" }
+min-gap = 2.0          # pp; ~2.2 x SE of a difference of two 5k-image evaluations (protocol)
+tie-tolerance = 0.5    # pp; below one evaluation's SE (~0.65 pp), so treated as ties ...
+cost = ["max-records-per-client", "local-epochs"]   # ... broken by lower compute
+
+# Stage 2: confirm the selected regime on fresh seeds.
+[[stage]]
+name = "confirm"
+kind = "confirm"
+from = "regime"
+seeds = [2027, 2028]
+[stage.select]
+metric = "selected_validation_accuracy"
+treatment = { adapter-method = "ffa_lora" }
+control = { adapter-method = "head_only" }
+min-gap = 1.0
+require = "all"        # every fresh seed must show a gap >= 1.0 pp (joint test; protocol)
+
+# Stage 3: rank policies across noise levels, in the confirmed regime.
+# epsilon >= 1e3 are noise levels only, not meaningful privacy (protocol).
+[[stage]]
+name = "noise"
+from = "regime"
+requires = ["confirm"]
+seeds = [2027, 2028]   # never the selection seed (2029)
+variants = [
+  { adapter-method = "head_only" },
+  { adapter-method = "ffa_lora" },
+  { adapter-method = "dynamic_ffa_lora", rank-policy = "energy" },
+  { adapter-method = "dynamic_ffa_lora", rank-policy = "debiased" },
+]
+[stage.grid]
+noise = [
+  { method = "no_dp", epsilon = 0.0 },
+  { method = "smpc_dp", epsilon = 100000.0 },
+  { method = "smpc_dp", epsilon = 10000.0 },
+  { method = "smpc_dp", epsilon = 1000.0 },
+]

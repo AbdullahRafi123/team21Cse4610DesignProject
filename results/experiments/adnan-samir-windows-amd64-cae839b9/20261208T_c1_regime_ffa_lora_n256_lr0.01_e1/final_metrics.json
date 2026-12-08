@@ -1,0 +1,10 @@
+{
+  "round": 16,
+  "test_loss": 0.8914830088615417,
+  "test_accuracy": 70.08000016212463,
+  "test_evaluations": 1,
+  "selected_validation_round": 12,
+  "selected_validation_accuracy": 70.92000246047974,
+  "validation_examples": 5000,
+  "test_examples": 10000
+}
