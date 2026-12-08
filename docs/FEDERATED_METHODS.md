@@ -131,9 +131,29 @@ LightDP simulates pairwise masks with matching seeds; it does not implement key
 exchange. SMPC-DP remains an idealized aggregation baseline. Neither path is a
 production cryptographic transport.
 
+## Parameter-efficient adapters: LoRA, FFA-LoRA, Dynamic FFA-LoRA
+
+`adapter-method` selects the model and what is communicated. It composes
+with both training algorithms and every privacy method:
+
+| `adapter-method` | Model | Trained and communicated |
+|---|---|---|
+| `none` (default) | hybrid CNN below | CNN branch + head (all parameters) |
+| `lora` | ResNet-18 layer4 + LoRA, head | LoRA `A`, `B`, head |
+| `ffa_lora` | same | `B`, head (`A` frozen, seeded, never sent) |
+| `dynamic_ffa_lora` | same | head + the round's trainable columns of `B` |
+
+The server aggregates exactly the uploaded tensors with the same FedAvg
+strategy, then merges them into the full global adapter state. Privacy
+variants clip and noise the uploaded delta only. Every round,
+`train_rounds.csv` records payload bytes in each direction. The full
+specification, communication arithmetic and rank schedule are in
+[DYNAMIC_FFA_LORA.md](DYNAMIC_FFA_LORA.md); the study protocol is in
+[protocols/2026-12_dynamic_ffa_lora.md](protocols/2026-12_dynamic_ffa_lora.md).
+
 ## Model and data protocol
 
-All paths currently use the repository's same hybrid classifier: frozen
+With `adapter-method = "none"`, all paths use the repository's hybrid classifier: frozen
 ImageNet-pretrained ResNet-18 features, a trainable image CNN branch, and a
 classifier head. Local augmentation randomly chooses between original and
 horizontally flipped inputs, with matching cached public features. The CNN

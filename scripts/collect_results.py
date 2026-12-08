@@ -37,6 +37,13 @@ def main() -> None:
             train_rounds.append(train)
 
         last = history.iloc[-1].to_dict()
+        if train_path.is_file() and "cumulative_uplink_bytes" in train.columns:
+            last["total_uplink_bytes"] = int(train["cumulative_uplink_bytes"].iloc[-1])
+            last["total_downlink_bytes"] = int(train["cumulative_downlink_bytes"].iloc[-1])
+        if "val_accuracy" in history.columns:
+            best = history.loc[history["val_accuracy"].idxmax()]
+            last["best_val_accuracy"] = float(best["val_accuracy"])
+            last["best_val_round"] = int(best["round"])
         final_metrics_path = folder / "final_metrics.json"
         final_metrics = (
             json.loads(final_metrics_path.read_text(encoding="utf-8"))
@@ -67,7 +74,11 @@ def main() -> None:
                 "clip": config["clip"],
                 "client_update_clip": config.get("client_update_clip"),
                 "privacy_calibration": config.get("privacy_calibration"),
-                "learning_rate": config["learning_rate"],
+                # Legacy records used `learning_rate`; current ones `local_learning_rate`.
+                "learning_rate": config.get("learning_rate", config.get("local_learning_rate")),
+                "adapter_method": config.get("adapter_method", "none"),
+                "lora_rank": config.get("lora_rank") if config.get("adapter_method", "none") != "none" else None,
+                "seed": config.get("seed"),
                 "started_at_utc": config.get("started_at_utc"),
                 **final_metrics,
             }
@@ -103,7 +114,43 @@ def main() -> None:
         figure.savefig(SUMMARY_DIR / "main_accuracy.png", dpi=180)
         plt.close(figure)
 
+    plot_adapter_comparison(final, all_history, train_rounds)
     print(f"Wrote summaries to {SUMMARY_DIR}")
+
+
+def plot_adapter_comparison(
+    final: pd.DataFrame, all_history: pd.DataFrame, train_rounds: list[pd.DataFrame]
+) -> None:
+    """Validation accuracy against rounds and against cumulative uplink traffic.
+
+    These are the convergence-speed and communication-cost views used to
+    compare LoRA, FFA-LoRA, and Dynamic FFA-LoRA. Only adapter runs with
+    communication accounting are plotted.
+    """
+    adapter_runs = final[final["adapter_method"].fillna("none") != "none"]
+    if adapter_runs.empty or not train_rounds:
+        return
+    rounds = pd.concat(train_rounds, ignore_index=True)
+    if "cumulative_uplink_bytes" not in rounds.columns:
+        return
+    figure, (by_round, by_bytes) = plt.subplots(1, 2, figsize=(13, 5))
+    for _, run in adapter_runs.iterrows():
+        history = all_history[all_history["run"] == run["run"]]
+        traffic = rounds[rounds["run"] == run["run"]][["round", "cumulative_uplink_bytes"]]
+        joined = history.merge(traffic, on="round", how="inner")
+        label = f"{run['adapter_method']} (seed {run.get('seed')})"
+        by_round.plot(history["round"], history["val_accuracy"], marker=".", label=label)
+        by_bytes.plot(joined["cumulative_uplink_bytes"] / 1e6, joined["val_accuracy"],
+                      marker=".", label=label)
+    by_round.set_xlabel("Communication round")
+    by_bytes.set_xlabel("Cumulative client-to-server payload (MB, float32 arrays)")
+    for axis in (by_round, by_bytes):
+        axis.set_ylabel("Validation accuracy (%)")
+        axis.grid(alpha=0.25)
+    by_round.legend(fontsize=7)
+    figure.tight_layout()
+    figure.savefig(SUMMARY_DIR / "adapter_accuracy_vs_rounds_and_uplink.png", dpi=180)
+    plt.close(figure)
 
 
 if __name__ == "__main__":

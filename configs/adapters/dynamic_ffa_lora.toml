@@ -1,0 +1,26 @@
+# Dynamic FFA-LoRA (this project's proposed method): FFA-LoRA's frozen A plus
+# a server-side rank schedule that grows saturated layers and freezes
+# converged rank-one components. lora-rank is the maximum rank. Usage:
+#   flwr run . local-simulation-suite --run-config configs/adapters/dynamic_ffa_lora.toml --stream
+adapter-method = "dynamic_ffa_lora"
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-energy-threshold = 0.95
+rank-freeze-tolerance = 0.05
+rank-warmup-rounds = 3
+rank-update-interval = 2
+image-size = 64
+method = "no_dp"
+training-algorithm = "fedavg"
+partition-method = "iid"
+num-clients = 50
+num-server-rounds = 30
+local-epochs = 1
+batch-size = 32
+local-learning-rate = 0.01
+local-momentum = 0.9
+max-records-per-client = 0
+tag = "auto"

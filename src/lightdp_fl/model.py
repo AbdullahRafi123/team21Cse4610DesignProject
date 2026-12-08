@@ -1,9 +1,12 @@
+"""Model definitions, the model factory, and flat-vector helpers."""
 from __future__ import annotations
-from typing import Iterable
+from typing import Iterable, Sequence
 import numpy as np
 import torch
 from torch import nn
 import torch.nn.functional as F
+
+from .config import RunConfig
 
 
 class HybridClassifier(nn.Module):
@@ -24,6 +27,46 @@ class HybridClassifier(nn.Module):
         learned = self.branch((pixels - 0.5) / 0.5)
         learned = F.normalize(learned, dim=-1)
         return self.head(torch.cat([public, learned], dim=-1))
+
+
+def build_model(cfg: RunConfig) -> nn.Module:
+    """Construct the model selected by ``adapter-method`` on the CPU.
+
+    ``none`` keeps the original hybrid CNN (comparable with earlier runs);
+    every adapter method uses the LoRA-adapted ResNet-18 layer4 model.
+    Construction is seeded so server and clients build identical models.
+    """
+    if not cfg.uses_adapters:
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(cfg.seed)
+            return HybridClassifier()
+    from .adapters.resnet import ResNetAdapterClassifier
+
+    return ResNetAdapterClassifier(
+        rank=cfg.lora_rank,
+        alpha=cfg.lora_alpha,
+        seed=cfg.seed,
+        train_a=cfg.adapter_method == "lora",
+        use_pretrained=cfg.use_pretrained,
+    )
+
+
+def model_description(cfg: RunConfig) -> dict[str, object]:
+    """Human-readable model definition recorded in ``run_config.json``."""
+    if not cfg.uses_adapters:
+        return {
+            "name": "HybridClassifier",
+            "trainable_parameters": "CNN branch and classifier head",
+            "backbone_frozen": True,
+            "backbone_features": "ResNet-18 global-pooled features (cached)",
+        }
+    return {
+        "name": "ResNetAdapterClassifier",
+        "trainable_parameters": "LoRA adapters on ResNet-18 layer4 convolutions and a linear head",
+        "backbone_frozen": True,
+        "backbone_features": "ResNet-18 layer3 activations (cached)",
+        "batchnorm": "layer4 BatchNorm frozen with pretrained statistics",
+    }
 
 
 def parameter_names_shapes_sizes(
@@ -49,13 +92,16 @@ def arrays_to_flat(arrays: Iterable[np.ndarray], device: torch.device) -> torch.
     return torch.cat([torch.as_tensor(a, device=device, dtype=torch.float32).reshape(-1) for a in arrays])
 
 
-def flat_to_arrays(vector: torch.Tensor, model: nn.Module) -> list[np.ndarray]:
+def flat_to_arrays(vector: torch.Tensor, like: Sequence[np.ndarray]) -> list[np.ndarray]:
+    """Split a flat vector into arrays shaped like ``like`` (inverse of arrays_to_flat)."""
     result: list[np.ndarray] = []
     offset = 0
-    for p in model.parameters():
-        n = p.numel()
-        result.append(vector[offset:offset+n].reshape(p.shape).detach().cpu().numpy().copy())
+    for reference in like:
+        n = int(np.prod(reference.shape))
+        result.append(
+            vector[offset:offset + n].reshape(reference.shape).detach().cpu().numpy().copy()
+        )
         offset += n
     if offset != vector.numel():
-        raise ValueError("Flat vector size does not match model parameters")
+        raise ValueError("Flat vector size does not match the reference arrays")
     return result

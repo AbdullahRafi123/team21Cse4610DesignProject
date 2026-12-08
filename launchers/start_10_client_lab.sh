@@ -38,7 +38,8 @@ Non-interactive fresh runs:
   [--dirichlet-alpha VALUE]
 
 NAME is one of: iid, dirichlet, label_shards, clipped_fedavg, vanilla_dp,
-smpc_dp, lightdp, clipped_vanilla_dp, clipped_smpc_dp, or clipped_lightdp.
+smpc_dp, lightdp, clipped_vanilla_dp, clipped_smpc_dp, clipped_lightdp,
+lora, ffa_lora, or dynamic_ffa_lora.
 Use --resume-tag TAG to continue an interrupted run. --fresh and --resume-tag
 are non-interactive; --headless keeps all ten SuperNodes in the background.
 EOF
@@ -246,6 +247,9 @@ if [[ "$run_mode" == 'fresh' ]]; then
       clipped_vanilla_dp) choice='8' ;;
       clipped_smpc_dp) choice='9' ;;
       clipped_lightdp) choice='10' ;;
+      lora) choice='11' ;;
+      ffa_lora) choice='12' ;;
+      dynamic_ffa_lora) choice='13' ;;
       *)
         echo "Unknown experiment: $EXPERIMENT" >&2
         echo 'Use --help to list experiment names.' >&2
@@ -265,11 +269,16 @@ if [[ "$run_mode" == 'fresh' ]]; then
     echo "8) Clipped FedAvg + Vanilla DP"
     echo "9) Clipped FedAvg + SMPC-DP"
     echo "10) Clipped FedAvg + LightDP"
+    echo "11) LoRA adapters (A and B trained)"
+    echo "12) FFA-LoRA adapters (A frozen, B trained)"
+    echo "13) Dynamic FFA-LoRA adapters (proposed)"
     choice="$(prompt 'Select an experiment' '1')"
   fi
 
   algorithm='fedavg'
   method='no_dp'
+  adapter_method='none'
+  image_size='224'
   partition='iid'
   epsilon='0.0'
   rounds='30'
@@ -284,7 +293,10 @@ if [[ "$run_mode" == 'fresh' ]]; then
     8) algorithm='clipped_fedavg'; method='vanilla_dp'; epsilon='6'; rounds='8' ;;
     9) algorithm='clipped_fedavg'; method='smpc_dp'; epsilon='6'; rounds='8' ;;
     10) algorithm='clipped_fedavg'; method='lightdp'; epsilon='6'; rounds='8' ;;
-    *) echo 'Choose a number from 1 through 10.' >&2; exit 2 ;;
+    11) adapter_method='lora'; image_size='64' ;;
+    12) adapter_method='ffa_lora'; image_size='64' ;;
+    13) adapter_method='dynamic_ffa_lora'; image_size='64' ;;
+    *) echo 'Choose a number from 1 through 13.' >&2; exit 2 ;;
   esac
 
   if [[ "$partition" == 'dirichlet' ]]; then
@@ -363,7 +375,7 @@ else
     --ca-cert "$CERTS_DIR/ca.crt" --clients "$CLIENTS" --rounds "$rounds" \
     --algorithm "$algorithm" --method "$method" --epsilon "$epsilon" \
     --partition-method "$partition" --dirichlet-alpha "$dirichlet_alpha" \
-    --client-data-mode "$client_data_mode" --device "$device" \
+    --client-data-mode "$client_data_mode" --device "$device"     --adapter-method "$adapter_method" --image-size "$image_size" \
     --max-records-per-client "$max_records_per_client" --tag "$run_tag" \
     --round-timeout "$round_timeout" --client-log-dir "$CLIENT_LOG_DIR"
 fi

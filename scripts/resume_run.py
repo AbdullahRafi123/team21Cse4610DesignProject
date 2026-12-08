@@ -3,21 +3,15 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import fields
 import json
 from pathlib import Path
 
-from lightdp_fl.config import RunConfig
+from lightdp_fl.config import run_config_from_metadata
 from lightdp_fl.flower_cli import run_flower_app, serialize_run_config
 from lightdp_fl.run_tracking import machine_id
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-CONFIG_KEYS = {
-    field.name: field.name.replace("_", "-")
-    for field in fields(RunConfig)
-    if field.name != "resume"
-}
 
 
 def main() -> None:
@@ -58,14 +52,7 @@ def main() -> None:
             f"Recorded machine_id={metadata.get('machine_id')!r}; "
             f"current machine_id={current_machine_id!r}. Start a new run here."
         )
-    config = serialize_run_config(
-        {
-            key: metadata[field]
-            for field, key in CONFIG_KEYS.items()
-            if field in metadata
-        }
-    )
-    config = f"{config} resume=true"
+    config = serialize_run_config({**run_config_from_metadata(metadata), "resume": True})
     num_clients = int(metadata["num_clients"])
     federation = "local-simulation-gpu" if args.gpu else "local-simulation"
     print(f"Resuming tag={args.tag} from round checkpoint: {checkpoint}", flush=True)

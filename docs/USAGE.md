@@ -340,7 +340,22 @@ python scripts/run_main_suite.py --algorithm clipped_fedavg --epsilon 6 --rounds
 python scripts/run_main_suite.py --algorithm fedavg --rounds 8
 python scripts/run_sweeps.py
 python scripts/collect_results.py
+
+# LoRA vs FFA-LoRA vs Dynamic FFA-LoRA (ResNet-18 layer4 adapters, image-size 64)
+python -m lightdp_fl.prepare_data --adapter-features --cache-all   # optional warm-up
+python scripts/run_adapter_suite.py --rounds 30 --seeds 2026 2027 2028
+python scripts/run_adapter_suite.py --rounds 30 --partition-method dirichlet --dirichlet-alpha 0.5
 ```
+
+A single adapter run without a script:
+
+```bash
+flwr run . local-simulation-suite --run-config configs/adapters/dynamic_ffa_lora.toml --stream
+```
+
+All suites run sequentially, verify each completed run (all rounds, one final
+test evaluation, no failed client updates) before starting the next, and stop
+at the first failure.
 
 Add `--gpu` to either runner for the `local-simulation-gpu` profile. It
 requires CUDA-enabled PyTorch and a visible NVIDIA GPU. Each suite run writes
@@ -438,7 +453,11 @@ The optional test dependency can be installed with
 ## Layout
 
 - `src/lightdp_fl/`: maintained application and reusable training behavior.
-- `configs/`: Flower configuration files.
+- `configs/`: Flower run-config overrides; `configs/adapters/` holds the
+  LoRA, FFA-LoRA, and Dynamic FFA-LoRA setups.
+- `docs/`: guides, method specifications, `protocols/` (pre-registered
+  studies) and `analysis/` (dated analyses). Start at
+  [ARCHITECTURE.md](ARCHITECTURE.md).
 - `scripts/`: thin experiment, collection, and maintenance entry points.
 - `notebooks/`: methodology and source notebooks; older notebooks are under
   `notebooks/archive/`.

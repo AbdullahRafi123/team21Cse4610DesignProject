@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lightdp-flower"
-version = "1.0.0"
-description = "Flower CIFAR-10 federated learning applications and privacy research extensions"
+version = "1.1.0"
+description = "Flower CIFAR-10 federated learning: FedAvg, privacy extensions, and (Dynamic) FFA-LoRA adapters"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "CSE4610 Team 21" }]
 requires-python = ">=3.10,<3.14"
-keywords = ["federated-learning", "differential-privacy", "research"]
+keywords = ["federated-learning", "differential-privacy", "lora", "parameter-efficient-fine-tuning", "research"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "License :: OSI Approved :: MIT License",
@@ -87,6 +87,19 @@ tag = "auto"
 git-track-results = true
 device = "auto"
 resume = false
+# Parameter-efficient adapters. "none" keeps the original hybrid CNN; the
+# adapter methods need image-size <= 128 (see configs/adapters/*.toml and
+# docs/DYNAMIC_FFA_LORA.md).
+adapter-method = "none"
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-energy-threshold = 0.95
+rank-freeze-tolerance = 0.05
+rank-warmup-rounds = 3
+rank-update-interval = 2
 
 [tool.flwr.federations]
 default = "local-simulation"

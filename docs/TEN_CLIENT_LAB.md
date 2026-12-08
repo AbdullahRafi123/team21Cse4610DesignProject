@@ -48,7 +48,19 @@ tag and writes records under `results/experiments/<machine-id>/<tag>/`.
 ./launchers/run_10_client_variant.sh clipped_vanilla_dp --rounds 8
 ./launchers/run_10_client_variant.sh clipped_smpc_dp --rounds 8
 ./launchers/run_10_client_variant.sh clipped_lightdp --rounds 8
+
+# Parameter-efficient adapters on ResNet-18 layer4 (image-size 64; see
+# docs/DYNAMIC_FFA_LORA.md). Same FedAvg round structure, 30 rounds.
+./launchers/run_10_client_variant.sh lora --rounds 30
+./launchers/run_10_client_variant.sh ffa_lora --rounds 30
+./launchers/run_10_client_variant.sh dynamic_ffa_lora --rounds 30
 ```
+
+Menu choices 11–13 correspond to `lora`, `ffa_lora`, and
+`dynamic_ffa_lora`. They change the model (LoRA-adapted ResNet-18 layer4 over
+cached layer3 activations) and the communicated parameters. Compare them with
+each other, not with choices 1–10, which use the hybrid CNN. Dynamic runs
+also write `rank_schedule.csv`.
 
 ## Interactive launcher answers
 

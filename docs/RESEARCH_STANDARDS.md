@@ -4,7 +4,7 @@ These standards govern new experiments and any future paper or report based on t
 
 ## 1. Define the study before running it
 
-For every confirmatory experiment, create a protocol from [`EXPERIMENT_PROTOCOL_TEMPLATE.md`](EXPERIMENT_PROTOCOL_TEMPLATE.md) before inspecting the final outcomes. Record:
+For every confirmatory experiment, create a protocol from [`protocols/TEMPLATE.md`](protocols/TEMPLATE.md) before inspecting the final outcomes. Record:
 
 - The research question, primary hypothesis, and primary outcome metric.
 - The model, data version, split, preprocessing, client partitioning, and evaluation procedure.
@@ -68,4 +68,4 @@ Do not label an experiment or paper artifact publication-ready until all applica
 
 Archived notebook results are historical records. A successful smoke run demonstrates that the application starts and writes logs; it does not reproduce the paper-style findings. The existing measured report must not be presented as a current independent replication without rerunning its complete protocol and preserving the resulting provenance.
 
-The four 30-round runs tagged `20261009T184343833086Z_*` completed but are exploratory: each method has one seed, the test split was evaluated each round, every run config records a dirty worktree, and the LightDP run records a different Git revision. Accuracy peaked around rounds 12–13 and declined by round 30. See [the dated run analysis](EXPERIMENT_ANALYSIS_2026-10-10.md); do not claim a privacy-method ranking from these runs.
+The four 30-round runs tagged `20261009T184343833086Z_*` completed but are exploratory: each method has one seed, the test split was evaluated each round, every run config records a dirty worktree, and the LightDP run records a different Git revision. Accuracy peaked around rounds 12–13 and declined by round 30. See [the dated run analysis](analysis/2026-10-10_fedavg_privacy_comparison.md); do not claim a privacy-method ranking from these runs.

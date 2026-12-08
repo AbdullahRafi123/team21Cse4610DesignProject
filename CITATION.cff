@@ -4,6 +4,6 @@ title: "LightDP-FL CIFAR-10 experiments"
 type: software
 authors:
   - name: "CSE4610 Team 21"
-version: "1.0.0"
+version: "1.1.0"
 license: MIT
 repository-code: "https://github.com/AbdullahRafi123/team21Cse4610DesignProject"

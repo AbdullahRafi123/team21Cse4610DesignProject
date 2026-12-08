@@ -1,2 +1,3 @@
-"""Flower implementation of the LightDP-FL CIFAR-10 comparison."""
-__version__ = "1.0.0"
+"""Flower CIFAR-10 federated learning: FedAvg, privacy extensions, and LoRA adapters
+(LoRA, FFA-LoRA, and the proposed Dynamic FFA-LoRA). See docs/ARCHITECTURE.md."""
+__version__ = "1.1.0"

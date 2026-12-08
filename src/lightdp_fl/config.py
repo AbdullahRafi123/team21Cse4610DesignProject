@@ -1,5 +1,12 @@
+"""Validated run configuration shared by the ServerApp, ClientApp, and scripts.
+
+Every field maps one-to-one to a kebab-case key in ``[tool.flwr.app.config]``
+(``local_epochs`` <-> ``local-epochs``). Add new keys in three places: this
+dataclass, ``pyproject.toml`` defaults, and ``docs/CONFIGURATION.md``.
+"""
 from __future__ import annotations
-from dataclasses import dataclass
+
+from dataclasses import MISSING, asdict, dataclass, fields
 import math
 from pathlib import Path
 import re
@@ -11,6 +18,23 @@ Method = Literal["no_dp", "vanilla_dp", "smpc_dp", "lightdp"]
 TrainingAlgorithm = Literal["fedavg", "clipped_fedavg"]
 PartitionMethod = Literal["iid", "label_shards", "dirichlet"]
 ClientDataMode = Literal["partitioned_cifar10", "local_npz"]
+AdapterMethod = Literal["none", "lora", "ffa_lora", "dynamic_ffa_lora"]
+
+METHODS: tuple[str, ...] = ("no_dp", "vanilla_dp", "smpc_dp", "lightdp")
+TRAINING_ALGORITHMS: tuple[str, ...] = ("fedavg", "clipped_fedavg")
+PARTITION_METHODS: tuple[str, ...] = ("iid", "label_shards", "dirichlet")
+CLIENT_DATA_MODES: tuple[str, ...] = ("partitioned_cifar10", "local_npz")
+ADAPTER_METHODS: tuple[str, ...] = ("none", "lora", "ffa_lora", "dynamic_ffa_lora")
+
+# Adapter models cache ResNet-18 layer3 activations, whose size grows with the
+# square of the input resolution. 128 px keeps a full CIFAR-10 cache near 3 GB.
+MAX_ADAPTER_IMAGE_SIZE = 128
+
+
+def config_key(field_name: str) -> str:
+    """Return the Flower run-config key for a dataclass field name."""
+    return field_name.replace("_", "-")
+
 
 @dataclass(frozen=True)
 class RunConfig:
@@ -46,56 +70,58 @@ class RunConfig:
     git_track_results: bool = True
     device: str = "auto"
     resume: bool = False
+    # Parameter-efficient adapters (see docs/DYNAMIC_FFA_LORA.md).
+    adapter_method: AdapterMethod = "none"
+    lora_rank: int = 8
+    lora_alpha: float = 16.0
+    rank_init: int = 2
+    rank_step: int = 2
+    rank_min: int = 1
+    rank_energy_threshold: float = 0.95
+    rank_freeze_tolerance: float = 0.05
+    rank_warmup_rounds: int = 3
+    rank_update_interval: int = 2
 
     @classmethod
     def from_mapping(cls, cfg: Mapping[str, Any]) -> "RunConfig":
-        return cls(
-            seed=int(cfg.get("seed", 2026)),
-            num_clients=int(cfg.get("num-clients", 50)),
-            num_server_rounds=int(cfg.get("num-server-rounds", 8)),
-            max_colluders=int(cfg.get("max-colluders", 10)),
-            max_stragglers=int(cfg.get("max-stragglers", 10)),
-            epsilon=float(cfg.get("epsilon", 6.0)),
-            delta=float(cfg.get("delta", 1e-5)),
-            clip=float(cfg.get("clip", 1.0)),
-            client_update_clip=float(cfg.get("client-update-clip", 1.0)),
-            image_size=int(cfg.get("image-size", 224)),
-            feature_batch=int(cfg.get("feature-batch", 128)),
-            method=cast(Method, str(cfg.get("method", "no_dp"))),
-            training_algorithm=cast(
-                TrainingAlgorithm,
-                str(cfg.get("training-algorithm", "fedavg")),
-            ),
-            partition_method=cast(
-                PartitionMethod,
-                str(
-                    cfg.get(
-                        "partition-method",
-                        "label_shards" if cfg.get("non-iid", False) else "iid",
-                    )
-                ),
-            ),
-            client_data_mode=cast(
-                ClientDataMode, str(cfg.get("client-data-mode", "partitioned_cifar10"))
-            ),
-            simulate_stragglers=bool(cfg.get("simulate-stragglers", True)),
-            dirichlet_alpha=float(cfg.get("dirichlet-alpha", 0.5)),
-            validation_fraction=float(cfg.get("validation-fraction", 0.1)),
-            local_epochs=int(cfg.get("local-epochs", 1)),
-            batch_size=int(cfg.get("batch-size", 32)),
-            local_learning_rate=float(cfg.get("local-learning-rate", 0.01)),
-            local_momentum=float(cfg.get("local-momentum", 0.9)),
-            fraction_fit=float(cfg.get("fraction-fit", 1.0)),
-            round_timeout=float(cfg.get("round-timeout", 300.0)),
-            max_records_per_client=int(cfg.get("max-records-per-client", 0)),
-            use_pretrained=bool(cfg.get("use-pretrained", True)),
-            cache_dir=str(cfg.get("cache-dir", ".cache/lightdp_flower")),
-            output_dir=str(cfg.get("output-dir", "results/experiments")),
-            tag=str(cfg.get("tag", "auto")),
-            git_track_results=bool(cfg.get("git-track-results", True)),
-            device=str(cfg.get("device", "auto")),
-            resume=bool(cfg.get("resume", False)),
-        )
+        """Build a configuration from Flower's kebab-case run-config mapping."""
+        values: dict[str, Any] = {}
+        for item in fields(cls):
+            key = config_key(item.name)
+            default = item.default
+            if default is MISSING:  # pragma: no cover - every field has a default
+                raise TypeError(f"RunConfig.{item.name} needs a default")
+            raw = cfg.get(key, default)
+            if item.name == "partition_method" and key not in cfg:
+                # Legacy boolean key used by early project configurations.
+                raw = "label_shards" if cfg.get("non-iid", False) else default
+            values[item.name] = _coerce(raw, default)
+        return cls(**values)
+
+    def to_mapping(self, *, include_resume: bool = False) -> dict[str, Any]:
+        """Return Flower run-config values for every field."""
+        return {
+            config_key(name): value
+            for name, value in asdict(self).items()
+            if include_resume or name != "resume"
+        }
+
+    def snapshot(self) -> dict[str, Any]:
+        """Field values (snake_case) without the operational ``resume`` flag."""
+        return {name: value for name, value in asdict(self).items() if name != "resume"}
+
+    @property
+    def uses_adapters(self) -> bool:
+        return self.adapter_method != "none"
+
+    @property
+    def dynamic_rank(self) -> bool:
+        return self.adapter_method == "dynamic_ffa_lora"
+
+    @property
+    def feature_stage(self) -> str:
+        """Backbone stage whose frozen activations are cached for the model."""
+        return "layer3" if self.uses_adapters else "pooled"
 
     @property
     def cache_path(self) -> Path:
@@ -121,27 +147,11 @@ class RunConfig:
         return self.run_output_dir / "checkpoints"
 
     def validate(self) -> None:
-        methods = {"no_dp", "vanilla_dp", "smpc_dp", "lightdp"}
-        algorithms = {"fedavg", "clipped_fedavg"}
-        partitions = {"iid", "label_shards", "dirichlet"}
-        data_modes = {"partitioned_cifar10", "local_npz"}
-        if self.method not in methods:
-            raise ValueError(f"method must be one of {sorted(methods)}, got {self.method!r}")
-        if self.training_algorithm not in algorithms:
-            raise ValueError(
-                f"training-algorithm must be one of {sorted(algorithms)}, "
-                f"got {self.training_algorithm!r}"
-            )
-        if self.partition_method not in partitions:
-            raise ValueError(
-                f"partition-method must be one of {sorted(partitions)}, "
-                f"got {self.partition_method!r}"
-            )
-        if self.client_data_mode not in data_modes:
-            raise ValueError(
-                "client-data-mode must be one of "
-                f"{sorted(data_modes)}, got {self.client_data_mode!r}"
-            )
+        _require_choice("method", self.method, METHODS)
+        _require_choice("training-algorithm", self.training_algorithm, TRAINING_ALGORITHMS)
+        _require_choice("partition-method", self.partition_method, PARTITION_METHODS)
+        _require_choice("client-data-mode", self.client_data_mode, CLIENT_DATA_MODES)
+        _require_choice("adapter-method", self.adapter_method, ADAPTER_METHODS)
         if self.num_clients <= 0:
             raise ValueError("num-clients must be > 0")
         if self.num_server_rounds <= 0:
@@ -153,18 +163,7 @@ class RunConfig:
             and self.num_clients <= self.max_colluders + self.max_stragglers
         ):
             raise ValueError("Need num-clients > max-colluders + max-stragglers")
-        if self.client_data_mode == "local_npz" and self.training_algorithm not in {
-            "fedavg", "clipped_fedavg"
-        }:
-            raise ValueError(
-                "client-data-mode=local_npz currently supports local-SGD "
-                "FedAvg algorithms only"
-            )
-        if (
-            self.method != "no_dp"
-            and self.training_algorithm in {"fedavg", "clipped_fedavg"}
-            and self.fraction_fit != 1.0
-        ):
+        if self.method != "no_dp" and self.fraction_fit != 1.0:
             raise ValueError(
                 "Privacy calibration currently requires fraction-fit=1.0 for FedAvg client updates"
             )
@@ -172,10 +171,11 @@ class RunConfig:
             raise ValueError("max-records-per-client must be >= 0")
         if not math.isfinite(self.dirichlet_alpha) or self.dirichlet_alpha <= 0:
             raise ValueError("dirichlet-alpha must be finite and > 0")
-        if not 0.0 <= self.validation_fraction < 1.0:
-            raise ValueError("validation-fraction must be in [0, 1)")
-        if self.validation_fraction == 0:
-            raise ValueError("validation-fraction must be > 0 for validation-based selection")
+        if not 0.0 < self.validation_fraction < 1.0:
+            raise ValueError(
+                "validation-fraction must be in (0, 1); validation-based model "
+                "selection needs a holdout"
+            )
         if self.num_clients > int(50000 * (1.0 - self.validation_fraction)):
             raise ValueError(
                 "num-clients cannot exceed the training records remaining "
@@ -207,3 +207,86 @@ class RunConfig:
             raise ValueError(
                 "tag must start with a letter or digit and contain only letters, digits, '.', '_' or '-'"
             )
+        self._validate_adapters()
+
+    def _validate_adapters(self) -> None:
+        if not self.uses_adapters:
+            return
+        if not 32 <= self.image_size <= MAX_ADAPTER_IMAGE_SIZE:
+            raise ValueError(
+                f"Adapter models cache ResNet-18 layer3 activations; image-size must be in "
+                f"[32, {MAX_ADAPTER_IMAGE_SIZE}] (got {self.image_size}). "
+                "Use configs/adapters/*.toml, which set image-size=64."
+            )
+        if self.lora_rank <= 0:
+            raise ValueError("lora-rank must be > 0")
+        if not math.isfinite(self.lora_alpha) or self.lora_alpha <= 0:
+            raise ValueError("lora-alpha must be finite and > 0")
+        if not self.dynamic_rank:
+            return
+        if not 1 <= self.rank_min <= self.rank_init <= self.lora_rank:
+            raise ValueError("Need 1 <= rank-min <= rank-init <= lora-rank")
+        if self.rank_step <= 0:
+            raise ValueError("rank-step must be > 0")
+        if not 0.0 < self.rank_energy_threshold <= 1.0:
+            raise ValueError("rank-energy-threshold must be in (0, 1]")
+        if not math.isfinite(self.rank_freeze_tolerance) or self.rank_freeze_tolerance < 0:
+            raise ValueError("rank-freeze-tolerance must be finite and >= 0")
+        if self.rank_warmup_rounds < 0 or self.rank_update_interval <= 0:
+            raise ValueError("rank-warmup-rounds must be >= 0 and rank-update-interval > 0")
+
+
+def _require_choice(key: str, value: str, choices: tuple[str, ...]) -> None:
+    if value not in choices:
+        raise ValueError(f"{key} must be one of {sorted(choices)}, got {value!r}")
+
+
+def _coerce(value: Any, default: Any) -> Any:
+    """Convert a TOML/CLI scalar to the type of the field default."""
+    if isinstance(default, bool):
+        if isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered in {"true", "1", "yes"}:
+                return True
+            if lowered in {"false", "0", "no"}:
+                return False
+            raise ValueError(f"Cannot interpret {value!r} as a boolean")
+        return bool(value)
+    if isinstance(default, int):
+        return int(value)
+    if isinstance(default, float):
+        return float(value)
+    return cast(Any, str(value))
+
+
+def run_config_from_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    """Recover Flower run-config overrides from a saved ``run_config.json``.
+
+    Fields absent from older records keep their current defaults, which
+    reproduce the behavior of the code that wrote those records.
+    """
+    return {
+        config_key(item.name): metadata[item.name]
+        for item in fields(RunConfig)
+        if item.name != "resume" and item.name in metadata
+    }
+
+
+def comparable_config(saved: Mapping[str, Any], current: RunConfig) -> tuple[dict, dict]:
+    """Return saved/current config dictionaries normalized for resume checks.
+
+    Keys added after a checkpoint was written are ignored when the current run
+    uses their default (the behavior of the code that wrote the checkpoint).
+    Keys removed from the code are ignored on the saved side.
+    """
+    defaults = {item.name: item.default for item in fields(RunConfig)}
+    expected = {key: value for key, value in asdict(current).items() if key != "resume"}
+    saved_dict = {key: value for key, value in saved.items() if key in defaults}
+    for key in list(expected):
+        if key not in saved_dict and expected[key] == defaults[key]:
+            expected.pop(key)
+    # Older checkpoints did not store these operational keys.
+    for key in ("git_track_results", "round_timeout"):
+        if key not in saved_dict:
+            expected.pop(key, None)
+    return saved_dict, expected

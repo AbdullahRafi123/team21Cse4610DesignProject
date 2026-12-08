@@ -16,9 +16,11 @@ import torch
 from flwr.common import Context, Scalar, ndarrays_to_parameters
 from flwr.server import ServerApp, ServerAppComponents, ServerConfig
 
+from .adapters.codec import ParameterCodec
+from .adapters.rank import RankController, RankSettings
 from .config import RunConfig
 from .data import load_test_data, load_validation_data, partition_record_counts, resolve_device
-from .model import HybridClassifier, get_parameters, set_parameters
+from .model import build_model, model_description
 from .privacy import calibrate, eps_from_rho
 from .progress import feature_progress_callback, start_progress_monitor
 from .run_tracking import machine_identity, new_run_identity
@@ -64,6 +66,7 @@ def _stage_completed_run(cfg: RunConfig, metadata: dict[str, object]) -> None:
         "train_rounds.csv",
         "training.log",
         "final_metrics.json",
+        "rank_schedule.csv",
     )
     run_files = [cfg.run_output_dir / name for name in artifacts]
     run_files = [path for path in run_files if path.is_file()]
@@ -204,7 +207,7 @@ def server_fn(context: Context) -> ServerAppComponents:
         run_identity = run_identity or new_run_identity()
         run_metadata = {
             **asdict(cfg),
-            "result_schema_version": 2,
+            "result_schema_version": 3,
             **run_identity,
             "started_at_utc": started_at,
             "python": sys.version.split()[0],
@@ -229,11 +232,7 @@ def server_fn(context: Context) -> ServerAppComponents:
                 if cfg.use_pretrained
                 else "torchvision ResNet-18 with random initialization"
             ),
-            "model_definition": {
-                "name": "HybridClassifier",
-                "trainable_parameters": "CNN branch and classifier head",
-                "backbone_frozen": True,
-            },
+            "model_definition": model_description(cfg),
             "data_protocol": {
                 "source_train_examples": (
                     50000 if cfg.client_data_mode == "partitioned_cifar10" else None
@@ -287,8 +286,37 @@ def server_fn(context: Context) -> ServerAppComponents:
         stop_progress_monitor = None
 
     torch.manual_seed(cfg.seed)
-    model = HybridClassifier().to(device)
-    initial_arrays = get_parameters(model)
+    model = build_model(cfg).to(device)
+    codec = ParameterCodec(model, cfg)
+    initial_arrays = codec.global_arrays(model)
+    rank_controller = None
+    if cfg.dynamic_rank:
+        rank_controller = RankController(
+            list(codec.adapters),
+            codec.a_row_norms(model),
+            RankSettings(
+                max_rank=cfg.lora_rank,
+                init_rank=cfg.rank_init,
+                step=cfg.rank_step,
+                min_trainable=cfg.rank_min,
+                energy_threshold=cfg.rank_energy_threshold,
+                freeze_tolerance=cfg.rank_freeze_tolerance,
+                warmup_rounds=cfg.rank_warmup_rounds,
+                update_interval=cfg.rank_update_interval,
+            ),
+        )
+    if not cfg.resume:
+        run_metadata["communication_protocol"] = {
+            **codec.describe(model),
+            "rank_schedule": (
+                "dynamic: see rank_schedule.csv and docs/DYNAMIC_FFA_LORA.md"
+                if cfg.dynamic_rank else "static"
+            ),
+            "byte_accounting": (
+                "float32 array payload bytes of Flower NDArrays, excluding "
+                "serialization/transport overhead"
+            ),
+        }
 
     calibration = None
     if cfg.method != "no_dp":
@@ -396,7 +424,7 @@ def server_fn(context: Context) -> ServerAppComponents:
     def evaluate_fn(server_round: int, parameters, config):
         nonlocal best_validation_accuracy
         global_round = resume_round + server_round
-        set_parameters(model, parameters)
+        codec.load_global(model, parameters)
         loss, acc = evaluate_global(
             model, validation_pixels, validation_labels, validation_features, device
         )
@@ -486,33 +514,34 @@ def server_fn(context: Context) -> ServerAppComponents:
         )
         return fit_settings
 
-    if cfg.training_algorithm in {"fedavg", "clipped_fedavg"}:
-        if cfg.method == "no_dp":
-            min_fit = max(1, math.ceil(cfg.num_clients * cfg.fraction_fit))
-            strategy = StandardFedAvgStrategy(
-                cfg=cfg,
-                initial_arrays=initial_arrays,
-                fraction_fit=cfg.fraction_fit,
-                fraction_evaluate=0.0,
-                min_fit_clients=min_fit,
-                min_available_clients=cfg.num_clients,
-                on_fit_config_fn=fit_config,
-                evaluate_fn=evaluate_fn,
-                accept_failures=True,
-            )
-        else:
-            min_fit = cfg.num_clients - cfg.max_stragglers
-            strategy = PrivateFedAvgStrategy(
-                cfg=cfg,
-                initial_arrays=initial_arrays,
-                fraction_fit=1.0,
-                fraction_evaluate=0.0,
-                min_fit_clients=min_fit,
-                min_available_clients=min_fit,
-                on_fit_config_fn=fit_config,
-                evaluate_fn=evaluate_fn,
-                accept_failures=True,
-            )
+    # Both local-SGD algorithms share these strategies; privacy variants use
+    # uniform averaging of protected deltas and a fixed participation bound.
+    strategy_kwargs = dict(
+        cfg=cfg,
+        initial_arrays=initial_arrays,
+        codec=codec,
+        rank_controller=rank_controller,
+        fraction_evaluate=0.0,
+        on_fit_config_fn=fit_config,
+        evaluate_fn=evaluate_fn,
+        accept_failures=True,
+    )
+    strategy: StandardFedAvgStrategy
+    if cfg.method == "no_dp":
+        strategy = StandardFedAvgStrategy(
+            fraction_fit=cfg.fraction_fit,
+            min_fit_clients=max(1, math.ceil(cfg.num_clients * cfg.fraction_fit)),
+            min_available_clients=cfg.num_clients,
+            **strategy_kwargs,
+        )
+    else:
+        min_fit = cfg.num_clients - cfg.max_stragglers
+        strategy = PrivateFedAvgStrategy(
+            fraction_fit=1.0,
+            min_fit_clients=min_fit,
+            min_available_clients=min_fit,
+            **strategy_kwargs,
+        )
     resume_round = strategy.resume_round
     for saved_round in list(eval_rows):
         if saved_round > strategy.resume_round:

@@ -8,7 +8,6 @@ the ServerApp and streams its progress from the coordinator.
 from __future__ import annotations
 
 import argparse
-from dataclasses import fields
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -18,7 +17,7 @@ import subprocess
 import torch
 
 from lightdp_fl.flower_cli import find_flower_cli, run_flower_app, serialize_run_config
-from lightdp_fl.config import RunConfig
+from lightdp_fl.config import ADAPTER_METHODS, run_config_from_metadata
 from lightdp_fl.run_tracking import machine_id
 
 
@@ -47,6 +46,16 @@ def parse_args() -> argparse.Namespace:
         default="no_dp",
     )
     parser.add_argument("--epsilon", type=float, default=0.0)
+    parser.add_argument(
+        "--adapter-method", choices=ADAPTER_METHODS, default="none",
+        help="none = hybrid CNN (original model); otherwise LoRA adapters on ResNet-18 layer4.",
+    )
+    parser.add_argument("--lora-rank", type=int, default=8)
+    parser.add_argument("--rank-init", type=int, default=2)
+    parser.add_argument(
+        "--image-size", type=int,
+        help="Backbone input size (default: 224 for none, 64 for adapter methods).",
+    )
     parser.add_argument(
         "--partition-method",
         choices=("iid", "label_shards", "dirichlet"),
@@ -119,12 +128,7 @@ def recorded_resume_config(tag: str) -> tuple[str, int]:
             f"Run tag={tag!r} is already complete at round {completed_round}/{target_rounds}. "
             "Choose a fresh run."
         )
-    values = {
-        field.name.replace("_", "-"): metadata[field.name]
-        for field in fields(RunConfig)
-        if field.name != "resume" and field.name in metadata
-    }
-    values["resume"] = True
+    values = {**run_config_from_metadata(metadata), "resume": True}
     return serialize_run_config(values), int(metadata["num_clients"])
 
 
@@ -239,6 +243,10 @@ def main() -> None:
                 "max-records-per-client": args.max_records_per_client,
                 "round-timeout": args.round_timeout,
                 "device": args.device,
+                "adapter-method": args.adapter_method,
+                "lora-rank": args.lora_rank,
+                "rank-init": args.rank_init,
+                "image-size": args.image_size or (224 if args.adapter_method == "none" else 64),
                 "tag": args.tag,
                 "git-track-results": not args.no_git_track_results,
             }
@@ -250,7 +258,7 @@ def main() -> None:
         return
     print(
         "Submitting networked Flower run: "
-        f"algorithm={args.algorithm}, method={args.method}, "
+        f"algorithm={args.algorithm}, method={args.method}, adapter={args.adapter_method}, "
         f"partition={args.partition_method}, clients={args.clients}, rounds={args.rounds}",
         flush=True,
     )

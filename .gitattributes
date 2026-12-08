@@ -1,0 +1,5 @@
+# Shell launchers must keep LF endings even when checked out on Windows
+# (core.autocrlf=true would otherwise break them when copied to Linux/macOS).
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf

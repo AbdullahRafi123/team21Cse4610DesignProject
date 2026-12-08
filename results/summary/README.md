@@ -6,6 +6,6 @@ directory; do not edit generated metrics by hand.
 
 Collected outputs are convenient indexes, not substitutes for per-run
 provenance. Interpret the October 2026 comparison using
-[its exploratory analysis](../../docs/EXPERIMENT_ANALYSIS_2026-10-10.md), and
+[its exploratory analysis](../../docs/analysis/2026-10-10_fedavg_privacy_comparison.md), and
 follow the [research standards](../../docs/RESEARCH_STANDARDS.md) before using
 summaries as reported evidence.

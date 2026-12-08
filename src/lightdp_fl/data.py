@@ -176,6 +176,11 @@ def _weights(cfg: RunConfig) -> models.ResNet18_Weights | None:
 
 
 def make_backbone(cfg: RunConfig, device: torch.device) -> nn.Module:
+    """Return the frozen feature extractor for ``cfg.feature_stage``.
+
+    ``pooled``: the full ResNet-18 up to global pooling (512-d features).
+    ``layer3``: conv1 through layer3; layer4 is adapted by the model itself.
+    """
     try:
         backbone = models.resnet18(weights=_weights(cfg))
     except Exception as exc:
@@ -186,7 +191,13 @@ def make_backbone(cfg: RunConfig, device: torch.device) -> nn.Module:
                 "fallback and does NOT reproduce the source experiment."
             ) from exc
         raise
-    backbone.fc = nn.Identity()
+    if cfg.feature_stage == "layer3":
+        backbone = nn.Sequential(
+            backbone.conv1, backbone.bn1, backbone.relu, backbone.maxpool,
+            backbone.layer1, backbone.layer2, backbone.layer3,
+        )
+    else:
+        backbone.fc = nn.Identity()
     backbone = backbone.to(device).eval()
     for p in backbone.parameters():
         p.requires_grad_(False)
@@ -199,10 +210,53 @@ def _normalization(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 @torch.no_grad()
-def public_features(backbone: nn.Module, x: torch.Tensor, image_size: int) -> torch.Tensor:
+def public_features(
+    backbone: nn.Module, x: torch.Tensor, image_size: int, stage: str = "pooled"
+) -> torch.Tensor:
+    """Frozen-backbone features for pixels in [0, 1].
+
+    Pooled features are L2-normalized (source-notebook behavior). Layer3
+    activations are stored in float16 to halve the cache size; adapter models
+    cast them back to float32.
+    """
     mean, std = _normalization(x.device)
     x = F.interpolate(x, size=(image_size, image_size), mode="bilinear", align_corners=False, antialias=True)
-    return F.normalize(backbone((x - mean) / std), dim=1)
+    out = backbone((x - mean) / std)
+    if stage == "layer3":
+        return out.half()
+    return F.normalize(out, dim=1)
+
+
+def _compute_features(
+    cfg: RunConfig,
+    device: torch.device,
+    pixels: torch.Tensor,
+    flips: tuple[bool, ...],
+    label: str,
+    progress_callback: Callable[[str, int, int], None] | None,
+) -> torch.Tensor:
+    """Run the frozen backbone over every view; return (views, N, ...) on CPU."""
+    backbone = make_backbone(cfg, device)
+    batches = (len(pixels) + cfg.feature_batch - 1) // cfg.feature_batch
+    total_batches = len(flips) * batches
+    completed = 0
+    views = []
+    for view_index, flip in enumerate(flips, start=1):
+        chunks = []
+        for start in range(0, len(pixels), cfg.feature_batch):
+            x = pixels[start:start + cfg.feature_batch].to(device)
+            if flip:
+                x = x.flip(-1)
+            chunks.append(public_features(backbone, x, cfg.image_size, cfg.feature_stage).cpu())
+            completed += 1
+            if progress_callback is not None:
+                view_label = label if len(flips) == 1 else f"{label}, view {view_index}/{len(flips)}"
+                progress_callback(view_label, completed, total_batches)
+        views.append(torch.cat(chunks, dim=0))
+    del backbone
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+    return torch.stack(views)
 
 
 def _feature_key(cfg: RunConfig, split: str, partition_id: int | None) -> str:
@@ -212,6 +266,9 @@ def _feature_key(cfg: RunConfig, split: str, partition_id: int | None) -> str:
         validation_fraction=cfg.validation_fraction, max_records=cfg.max_records_per_client,
         image_size=cfg.image_size, pretrained=cfg.use_pretrained, views=2 if split == "train" else 1,
     )
+    if cfg.feature_stage != "pooled":
+        # Added only for new stages so existing pooled-feature caches stay valid.
+        payload["stage"] = cfg.feature_stage
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:24]
 
 
@@ -293,7 +350,9 @@ def load_client_data(
     else:
         pixels, labels, identity = _local_dataset(local_data_path.expanduser())
         cache_name = (
-            f"train_local_{identity}_{cfg.image_size}_{int(cfg.use_pretrained)}.pt"
+            f"train_local_{identity}_{cfg.image_size}_{int(cfg.use_pretrained)}"
+            + ("" if cfg.feature_stage == "pooled" else f"_{cfg.feature_stage}")
+            + ".pt"
         )
         path = cfg.cache_path / "features" / cache_name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -301,30 +360,11 @@ def load_client_data(
         cached = torch.load(path, map_location="cpu", weights_only=True)
         return pixels, labels, cached["features"]
 
-    backbone = make_backbone(cfg, device)
-    views = []
-    total_batches = 2 * ((len(pixels) + cfg.feature_batch - 1) // cfg.feature_batch)
-    completed_batches = 0
-    for flip_index, flip in enumerate((False, True), start=1):
-        chunks = []
-        for start in range(0, len(pixels), cfg.feature_batch):
-            x = pixels[start:start+cfg.feature_batch].to(device)
-            if flip:
-                x = x.flip(-1)
-            chunks.append(public_features(backbone, x, cfg.image_size).cpu())
-            completed_batches += 1
-            if progress_callback is not None:
-                progress_callback(
-                    f"client {partition_id + 1}/{cfg.num_clients}, view {flip_index}/2",
-                    completed_batches,
-                    total_batches,
-                )
-        views.append(torch.cat(chunks, dim=0))
-    features = torch.stack(views)
+    features = _compute_features(
+        cfg, device, pixels, (False, True),
+        f"client {partition_id + 1}/{cfg.num_clients}", progress_callback,
+    )
     _save_feature_cache(path, features)
-    del backbone
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
     return pixels, labels, features
 
 
@@ -352,19 +392,10 @@ def _load_evaluation_data(
         cached = torch.load(path, map_location="cpu", weights_only=True)
         return pixels, labels, cached["features"]
 
-    backbone = make_backbone(cfg, device)
-    chunks = []
-    total_batches = (len(pixels) + cfg.feature_batch - 1) // cfg.feature_batch
-    for batch_index, start in enumerate(range(0, len(pixels), cfg.feature_batch), start=1):
-        x = pixels[start:start+cfg.feature_batch].to(device)
-        chunks.append(public_features(backbone, x, cfg.image_size).cpu())
-        if progress_callback is not None:
-            progress_callback(progress_label, batch_index, total_batches)
-    features = torch.cat(chunks, dim=0)
+    features = _compute_features(
+        cfg, device, pixels, (False,), progress_label, progress_callback
+    )[0]
     _save_feature_cache(path, features)
-    del backbone
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
     return pixels, labels, features
 
 

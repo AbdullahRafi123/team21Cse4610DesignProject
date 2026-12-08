@@ -1,0 +1,18 @@
+# Baseline LoRA (Hu et al., 2022) in FedAvg: A and B are both trained and
+# both averaged by the server. Usage:
+#   flwr run . local-simulation-suite --run-config configs/adapters/lora.toml --stream
+adapter-method = "lora"
+lora-rank = 8
+lora-alpha = 16.0
+image-size = 64
+method = "no_dp"
+training-algorithm = "fedavg"
+partition-method = "iid"
+num-clients = 50
+num-server-rounds = 30
+local-epochs = 1
+batch-size = 32
+local-learning-rate = 0.01
+local-momentum = 0.9
+max-records-per-client = 0
+tag = "auto"

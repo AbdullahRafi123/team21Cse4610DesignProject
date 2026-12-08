@@ -1,23 +1,24 @@
+"""Flower ClientApp: local data, local training, and the upload of one round."""
 from __future__ import annotations
+
 from dataclasses import replace
 import math
 import os
 from pathlib import Path
+
 import numpy as np
 import torch
 from flwr.client import Client, ClientApp, NumPyClient
 from flwr.common import Context, Scalar
 
+from .adapters.codec import ParameterCodec
+from .adapters.rank import RankPlan
 from .config import RunConfig
 from .data import load_client_data, resolve_device
-from .model import HybridClassifier, get_parameters, set_parameters
+from .model import build_model
 from .privacy import Calibration
 from .progress import feature_progress_callback, write_client_progress
-from .training import (
-    train_clipped_fedavg_client,
-    train_fedavg_client,
-    train_private_fedavg_client,
-)
+from .training import local_trainer, protect_client_update
 
 
 def _calibration_from_config(config: dict[str, Scalar]) -> Calibration | None:
@@ -40,7 +41,8 @@ class FederatedCifarClient(NumPyClient):
         self.cfg = cfg
         self.device = resolve_device(cfg.device)
         torch.manual_seed(cfg.seed)
-        self.model = HybridClassifier().to(self.device)
+        self.model = build_model(cfg).to(self.device)
+        self.codec = ParameterCodec(self.model, cfg)
         local_data_value = os.environ.get("FEDABBA_CLIENT_DATA")
         if cfg.client_data_mode == "local_npz" and not local_data_value:
             raise RuntimeError(
@@ -61,79 +63,58 @@ class FederatedCifarClient(NumPyClient):
             progress_callback=feature_progress_callback(scope),
             local_data_path=local_data_path,
         )
-        source = (
-            "machine-local dataset"
-            if local_data_path is not None
-            else "partitioned CIFAR-10"
-        )
-        print(
-            f"[setup] {scope}: ready records={len(self.labels)} source={source}",
-            flush=True,
-        )
+        source = "machine-local dataset" if local_data_path is not None else "partitioned CIFAR-10"
+        print(f"[setup] {scope}: ready records={len(self.labels)} source={source}", flush=True)
 
     def get_parameters(self, config: dict[str, Scalar]) -> list[np.ndarray]:
-        return get_parameters(self.model)
+        return self.codec.global_arrays(self.model)
 
     def fit(
         self, parameters: list[np.ndarray], config: dict[str, Scalar]
     ) -> tuple[list[np.ndarray], int, dict[str, Scalar]]:
-        initial_parameters = [array.copy() for array in parameters]
-        set_parameters(self.model, parameters)
+        plan_json = config.get("rank_plan")
+        plan = RankPlan.from_json(str(plan_json)) if plan_json else None
+        self.codec.load_download(self.model, parameters, plan)
+        initial_upload = self.codec.upload(self.model, plan)
         server_round = int(config.get("server_round", 1))
         run_tag = config.get("run_tag")
         if isinstance(run_tag, str) and run_tag != self.cfg.tag:
             self.cfg = replace(self.cfg, tag=run_tag)
         progress_dir = self.cfg.run_output_dir / "client_progress"
-        total_microbatches = self.cfg.local_epochs * (
-            (len(self.labels) + self.cfg.batch_size - 1) // self.cfg.batch_size
-        )
-        write_client_progress(
-            progress_dir, server_round, self.partition_id, 0, total_microbatches
-        )
+        total_microbatches = self.cfg.local_epochs * math.ceil(len(self.labels) / self.cfg.batch_size)
+        write_client_progress(progress_dir, server_round, self.partition_id, 0, total_microbatches)
         progress_interval = max(1, math.ceil(total_microbatches / 10))
 
         def report_progress(done: int, total: int) -> None:
             if done == total or done % progress_interval == 0:
-                write_client_progress(
-                    progress_dir, server_round, self.partition_id, done, total
-                )
+                write_client_progress(progress_dir, server_round, self.partition_id, done, total)
 
-        progress_callback = report_progress
-        if self.cfg.method == "no_dp":
-            train_function = (
-                train_clipped_fedavg_client
-                if self.cfg.training_algorithm == "clipped_fedavg"
-                else train_fedavg_client
-            )
-            metrics = train_function(
-                self.model,
-                self.pixels,
-                self.labels,
-                self.features,
-                self.cfg,
-                self.partition_id,
-                server_round,
-                self.device,
-                progress_callback=progress_callback,
-            )
-            arrays = get_parameters(self.model)
-        else:
+        metrics: dict[str, Scalar] = dict(local_trainer(self.cfg)(
+            self.model,
+            self.pixels,
+            self.labels,
+            self.features,
+            self.cfg,
+            self.partition_id,
+            server_round,
+            self.device,
+            progress_callback=report_progress,
+        ))
+        arrays = self.codec.upload(self.model, plan)
+        if self.cfg.method != "no_dp":
             calibration = _calibration_from_config(config)
             if calibration is None:
                 raise RuntimeError("FedAvg privacy variant received no calibration")
-            arrays, metrics = train_private_fedavg_client(
-                self.model,
-                initial_parameters,
-                self.pixels,
-                self.labels,
-                self.features,
+            arrays, privacy_metrics = protect_client_update(
+                initial_upload,
+                arrays,
                 self.cfg,
                 self.partition_id,
                 server_round,
                 calibration,
                 self.device,
-                progress_callback=progress_callback,
             )
+            metrics.update(privacy_metrics)
         write_client_progress(
             progress_dir, server_round, self.partition_id,
             total_microbatches, total_microbatches, status="complete",

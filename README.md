@@ -1,8 +1,18 @@
-# Flower FedAvg and privacy research extensions
+# Flower FedAvg, privacy extensions, and Dynamic FFA-LoRA
 
 This repository contains Flower applications for CIFAR-10 federated learning.
 The maintained implementation is in `src/lightdp_fl/`; archived notebooks and
 results are historical research records.
+
+**Thesis direction.** The project builds on FedAvg (McMahan et al., 2017) and
+LoRA (Hu et al., 2022). Its base paper is FFA-LoRA (Sun et al., ICLR 2024),
+and it proposes **Dynamic FFA-LoRA**: a server-side rank schedule inside
+FFA-LoRA's frozen-`A` framework, motivated by the dynamic-rank idea of
+Fed-DLoRA (Li et al., 2026). All three adapter methods are implemented on a
+LoRA-adapted ResNet-18 layer4 and evaluated on convergence speed,
+communication cost and accuracy. Experiments are planned but not yet run; see
+the [method specification](docs/DYNAMIC_FFA_LORA.md) and the
+[study protocol](docs/protocols/2026-12_dynamic_ffa_lora.md).
 
 The training baseline now follows the standard federated-averaging workflow:
 Flower coordinates client rounds, each client trains locally for configured
@@ -42,15 +52,22 @@ review the staged files and commit them when ready.
 
 ## Start here
 
+- [Software architecture](docs/ARCHITECTURE.md): repository layout, package
+  map, the per-round data flow, tested invariants, and how to extend it.
+- [Dynamic FFA-LoRA specification](docs/DYNAMIC_FFA_LORA.md): LoRA, FFA-LoRA,
+  and the proposed rank schedule; communication arithmetic; evaluation plan.
+- [Configuration reference](docs/CONFIGURATION.md): every run-config key.
+- [References](docs/REFERENCES.md): methods, data, weights, and frameworks.
 - [Installation and run guide](docs/USAGE.md): clone, setup, smoke runs, GPU
   runs, experiment scripts, result locations, and resuming.
-- [Current experiment analysis](docs/EXPERIMENT_ANALYSIS_2026-10-10.md): the
+- [Current experiment analysis](docs/analysis/2026-10-10_fedavg_privacy_comparison.md): the
   completed October 2026 comparison, its limitations, and the recommended
   follow-up.
 - [Research standards](docs/RESEARCH_STANDARDS.md): protocol, reproducibility,
   reporting, privacy, and release requirements.
-- [Experiment protocol template](docs/EXPERIMENT_PROTOCOL_TEMPLATE.md): fill
-  this out before confirmatory runs.
+- [Experiment protocol template](docs/protocols/TEMPLATE.md): fill
+  this out before confirmatory runs. The draft adapter study is
+  [protocols/2026-12_dynamic_ffa_lora.md](docs/protocols/2026-12_dynamic_ffa_lora.md).
 - [Federated method definitions](docs/FEDERATED_METHODS.md): standard FedAvg,
   retained clipped local-SGD and privacy extensions, partitions, evaluation,
   and runtime tuning.
@@ -64,7 +81,10 @@ review the staged files and commit them when ready.
 
 ## Research scope
 
-The active application uses CIFAR-10 and torchvision ResNet-18 features. The
+The active application uses CIFAR-10 and torchvision ResNet-18 features
+(global-pooled features for the hybrid CNN; layer3 activations feeding a
+LoRA-adapted layer4 for the adapter methods). Communication figures are
+float32 array payloads and exclude transport overhead. The
 `lightdp` method simulates pairwise masks using matching seeds; it is not
 production cryptography or a key-exchange implementation. `smpc_dp` is an
 idealized secure-aggregation baseline, not a cryptographic transport. Privacy,
@@ -81,8 +101,9 @@ its analysis before interpreting the numbers.
 
 ## Citation and licensing
 
-See [CITATION.cff](CITATION.cff) for software metadata. Cite CIFAR-10, the exact
-torchvision ResNet-18 weight variant, Flower, ResNet, and other borrowed methods
-or code when reporting work. Confirm dataset and pretrained-weight terms before
+See [CITATION.cff](CITATION.cff) for software metadata and
+[docs/REFERENCES.md](docs/REFERENCES.md) for what to cite: CIFAR-10, the exact
+torchvision ResNet-18 weight variant, Flower, ResNet, FedAvg, LoRA, FFA-LoRA,
+Fed-DLoRA, and other borrowed methods or code. Confirm dataset and pretrained-weight terms before
 redistributing artifacts. The repository source is MIT licensed; third-party
 assets retain their own terms.
