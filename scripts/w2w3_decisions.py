@@ -16,14 +16,15 @@ and exits 0 (rule passes / ran), 3 (rule fails) or 2 (records incomplete).
 ``w3``      Crossed random-effects ANOVA (10 adapter seeds x 3 run seeds)
             per variant: exact F test for the A-draw component and a
             conservative upper bound on its SD.
-``control`` Second and third W2 falsifiers: the best tuned joint clip, or
-            the best head learning-rate ratio under a joint clip, within
-            0.5 pp of the confirmed head_adapter mean.
+``control`` W2 control falsifiers: the head learning-rate ratio and the
+            joint clip C, each chosen on the selection seed, compared with
+            head_adapter by a paired 90% CI on the confirm seeds.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -194,39 +195,72 @@ def w3(sweep_dir: Path) -> tuple[dict[str, Any], int]:
 
 
 # --------------------------------------------------------------- control
+CONTROLS = (  # (name, select stage, evaluation stage, key, levels); LR first
+    ("lr", "lr_select", "lr_control", "head-lr-multiplier", (0.25, 0.5, 2.0, 4.0)),
+    ("clip", "c_select", "joint_c_control", "client-update-clip", (0.5, 2.0)),
+)
+
+
+def _paired_verdict(control: dict[int, float], treated: dict[int, float]) -> dict[str, Any]:
+    """Paired 90% CI of control - head_adapter over the confirm seeds."""
+    seeds = sorted(treated)
+    diffs = [control[s] - treated[s] for s in seeds]
+    mean = statistics.fmean(diffs)
+    se = statistics.stdev(diffs) / math.sqrt(len(diffs))
+    half = float(stats.t.ppf(1 - ALPHA, len(diffs) - 1)) * se
+    low, high = mean - half, mean + half
+    if low > -CONTROL_MARGIN_PP:
+        verdict = "reproduces_gain"        # control at most 0.5 pp worse (one-sided 95%)
+    elif high < 0.0:
+        verdict = "split_better"           # split better than control (one-sided 95%)
+    else:
+        verdict = "inconclusive"
+    return {"diff_by_seed": dict(zip(seeds, diffs)), "mean_diff": mean, "se": se,
+            "ci90": [low, high], "verdict": verdict}
+
+
 def control(sweep_dir: Path) -> tuple[dict[str, Any], int]:
     decisions = json.loads((sweep_dir / "decisions.json").read_text(encoding="utf-8"))
     confirm = decisions.get("confirm", {}).get("status")
     if confirm != "confirmed":
         return {"rule": "control", "status": "not_applicable", "confirm": confirm}, 0
     cells = _cells(sweep_dir)
-    treated = [float(c[METRIC]) for c in cells if c["stage"] == "confirm"
-               and c["overrides"].get("clip-groups") == "head_adapter"]
-    arms = {"joint_c_control": ("client-update-clip", 2), "lr_control": ("head-lr-multiplier", 4)}
-    means: dict[str, dict[float, float]] = {}
-    for stage, (key, levels) in arms.items():
-        by_level: dict[float, list[float]] = {}
-        for c in cells:
-            if c["stage"] == stage:
-                by_level.setdefault(float(c["overrides"][key]), []).append(float(c[METRIC]))
-        if len(by_level) != levels or any(len(v) != 3 for v in by_level.values()):
-            raise Incomplete(f"{stage} cells missing")
-        means[stage] = {level: statistics.fmean(v) for level, v in by_level.items()}
+    treated = {int(c["seed"]): float(c[METRIC]) for c in cells if c["stage"] == "confirm"
+               and c["overrides"].get("clip-groups") == "head_adapter"}
     if len(treated) != 3:
         raise Incomplete("confirm head_adapter cells missing")
-    treated_mean = statistics.fmean(treated)
-    verdicts = {stage: max(m.values()) >= treated_mean - CONTROL_MARGIN_PP
-                for stage, m in means.items()}
-    if verdicts["lr_control"]:
+    results: dict[str, Any] = {}
+    for name, select_stage, eval_stage, key, levels in CONTROLS:
+        chosen = {float(c["overrides"][key]): float(c[METRIC]) for c in cells
+                  if c["stage"] == select_stage}
+        if set(chosen) != set(levels):
+            raise Incomplete(f"{select_stage} cells missing")
+        # Best on the selection seed; ties go to the level closest to the default
+        # 1.0 (log scale), then to the smaller level.
+        level = max(levels, key=lambda v: (chosen[v], -abs(math.log(v)), -v))
+        evaluated = {int(c["seed"]): float(c[METRIC]) for c in cells if c["stage"] == eval_stage
+                     and float(c["overrides"][key]) == level}
+        if set(evaluated) != set(treated):
+            raise Incomplete(f"{eval_stage} cells missing for {key}={level}")
+        results[name] = {"key": key, "level": level, "selection_seed_scores": chosen,
+                         **_paired_verdict(evaluated, treated)}
+    joint = {int(c["seed"]): float(c[METRIC]) for c in cells if c["stage"] == "confirm"
+             and c["overrides"].get("clip-groups") == "joint"}
+    # Descriptive: the default joint arm on the same paired-CI scale (no decision).
+    default_joint = _paired_verdict(joint, treated) if set(joint) == set(treated) else None
+    verdicts = {name: r["verdict"] for name, r in results.items()}
+    if verdicts["lr"] == "reproduces_gain":
         status = "falsified_per_group_step_size"
-    elif verdicts["joint_c_control"]:
+    elif verdicts["clip"] == "reproduces_gain":
         status = "falsified_clip_tuning"
-    else:
+    elif all(v == "split_better" for v in verdicts.values()):
         status = "survives"
+    else:
+        status = "inconclusive"
     report = {
-        "rule": "control", "status": status, "head_adapter_mean": treated_mean,
-        "control_means": means, "control_matches": verdicts, "margin_pp": CONTROL_MARGIN_PP,
-        "note": "best of several control levels on the confirm seeds favours the controls",
+        "rule": "control", "status": status, "head_adapter_by_seed": treated,
+        "controls": results, "default_joint_descriptive": default_joint,
+        "margin_pp": CONTROL_MARGIN_PP, "ci": "paired t, 90%, df 2",
     }
     return report, 0 if status == "survives" else 3
 
@@ -242,6 +276,7 @@ def main() -> int:
         print(json.dumps({"rule": args.rule, "status": "incomplete", "reason": str(error)}))
         return 2
     report["source"] = str(args.sweep_dir)
+    report["script_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     text = json.dumps(report, indent=2, default=str)
     print(text)
     out = "w2_gate.json" if args.rule == "gate" else f"{args.rule}_decision.json"

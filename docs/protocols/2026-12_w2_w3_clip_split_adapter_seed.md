@@ -1,6 +1,6 @@
 # Protocol: W3 (`A`-seed variance) and W2 (head/adapter clip split)
 
-*Status: pre-registered 2026-12-08, before any W2 or W3 run. Revisions 2–4
+*Status: pre-registered 2026-12-08, before any W2 or W3 run. Revisions 2–5
 of the same day, also before any run, follow integrity-audit BLOCKs and a
 peer critique (changes listed under Revision history). Both studies are
 **exploratory at CPU scale**: 10 clients, CIFAR-10 at 64 px, 16 rounds,
@@ -17,7 +17,7 @@ nothing here is production secure aggregation.*
 | Model | `ffa_lora` r = 8 and r = 2, `dynamic_ffa_lora` energy, `head_only` anchor (W3); `ffa_lora` r = 8 (W2) |
 | Code | The W2/W3 change: `clip-groups`, `head-clip-fraction`, `adapter-seed`, `head-lr-multiplier`, per-group pre-clip norm diagnostics. Defaults reproduce earlier runs. |
 | Selection metric | `selected_validation_accuracy` only; the test split never drives a decision. |
-| Runner | `scripts/run_sweep.py`, simulation backend, CPU. About 1.5–3 min per run [measured: the 16 C1 `regime` cells and the P1 cell at this regime]: W3 (93 runs) about 3–5 h, W2 (up to 42 runs) about 1–2 h [estimate]. |
+| Runner | `scripts/run_sweep.py`, simulation backend, CPU. About 1.5–3 min per run [measured: the 16 C1 `regime` cells and the P1 cell at this regime]: W3 (93 runs) about 3–5 h, W2 (up to 48 runs) about 1.5–2.5 h [estimate]. |
 | Decisions | The sweep engine, then `scripts/w2w3_decisions.py` (`gate`, `w3`, `control`); no rule below is applied by hand. |
 
 **C1 context.** The C1 sweep `20261208T_c1_dp_rank_v1` ended
@@ -181,15 +181,23 @@ learning rate under a joint clip closes the gap.
      is declared.
 2. **`confirm`**: seeds 2051–2053 at the selected (`f`, noise). Confirmed if
    the mean gap over the 3 seeds is ≥ 1.0 pp.
-3. **`joint_c_control`** (runs only if `confirm` passes): joint clipping at
-   `C` ∈ {0.5, 2.0}, at the selected noise level and seeds 2051–2053. Noise
-   scales with `C`, as it would when a practitioner tunes `C`.
-4. **`lr_control`** (runs only if `confirm` passes): joint clipping with the
-   head's local learning rate at {0.25, 0.5, 2, 4} × lr (`head-lr-multiplier`;
-   the adapter's rate fixed), at the selected noise level and seeds
-   2051–2053. When clipping binds, a split acts much like a per-group step
-   size; a tuned joint `C` rescales both groups together, so it cannot
-   separate the two. This arm can.
+3. **Controls** (run only if `confirm` passes), at the selected
+   (`f`, noise). Each control level is **chosen on the selection seed
+   2050**, as the split was. It is then evaluated on the confirm seeds
+   2051–2053, the same way the split was confirmed. All levels run on the
+   confirm seeds; the decision uses only the level chosen on 2050.
+   - **Learning-rate control** (`lr_select`, `lr_control`): joint clipping
+     with the head's local learning rate at {0.25, 0.5, 2, 4} × lr
+     (`head-lr-multiplier`; the adapter's rate fixed). When clipping binds,
+     a split acts much like a per-group step size. A tuned joint `C`
+     rescales both groups together, so it cannot separate the two; this
+     control can.
+   - **Clip-tuning control** (`c_select`, `joint_c_control`): joint
+     clipping at `C` ∈ {0.5, 2.0}. Noise scales with `C`, as it would when a
+     practitioner tunes `C`.
+   - Level choice: the highest `selected_validation_accuracy` on seed 2050.
+     Ties go to the level closest to the default (1.0 on a log scale), and
+     remaining ties to the smaller level.
 
 **Thresholds and error rates.** The only SE estimate available is
 evaluation noise: about 0.92 pp for a two-model difference (C1 protocol).
@@ -221,20 +229,35 @@ and one failed copy leaves `split` incomplete.
   scale. This is the W2 falsifier and is reported as a negative result.
 - **`confirm` ends `not_confirmed`:** the selection-seed gain did not
   replicate. Report it as not supported.
-- **Control falsifiers** (`scripts/w2w3_decisions.py control`). Each
-  takes the best control level on the confirm seeds, which favours the
-  controls and is conservative for H2. They are applied in this order:
-  1. **Best `lr_control` mean within 0.5 pp of the confirmed `head_adapter`
-     mean (or above it):** the gain is reproduced by a per-group step size,
-     so it is not reported as a clip-split effect.
-  2. **Otherwise, best `joint_c_control` mean within 0.5 pp (or above):**
-     the gain is attributed to clip tuning, not to the split.
+- **Control verdicts** (`scripts/w2w3_decisions.py control`). For each
+  control, `d_s` = control score − `head_adapter` score on confirm seed `s`,
+  paired by seed. The 90% CI of mean `d` is `mean ± t_0.95(2)·SD/√3`, with
+  `t_0.95(2)` ≈ 2.92. Each one-sided bound holds at 95%.
+  - **Reproduces the gain:** CI lower bound > −0.5 pp. The control is at
+    most 0.5 pp worse than the split.
+  - **Split better:** CI upper bound < 0.
+  - Otherwise **inconclusive**.
+- **Overall W2 verdict**, applied in this order:
+  1. The learning-rate control reproduces the gain: the gain is reproduced
+     by a per-group step size, so it is not reported as a clip-split effect.
+  2. Otherwise, the clip-tuning control reproduces it: the gain is
+     attributed to clip tuning.
+  3. Both controls "split better": report an exploratory CPU-scale effect
+     of the clip split under a noise model, at one noise level. Before it is
+     a thesis claim, it needs a replication with many clients or at real ε.
+  4. Otherwise **inconclusive**: the confirmed gain is not separated from
+     the controls and cannot support H2. Report it with both CIs.
+- **Precision note [derived].** With 3 paired seeds the CI half-width is
+  about 1.69 × the SD of `d_s`. At an SD near 0.9 pp, that is about
+  ±1.5 pp, so "inconclusive" is the likely verdict unless the effects are
+  large. The verdict is reported with its CI either way.
 - **A control stage incomplete** (`control` exits 2): no verdict. The
   confirmed gain is reported as uncontrolled and cannot support H2.
-- **Confirmed and neither control closes the gap:** report it as an
-  exploratory CPU-scale effect of the clip split under a noise model, at one
-  noise level. Before it is a thesis claim, it needs a replication with many
-  clients or at real ε.
+- For comparison only, the report also gives the same paired CI for the
+  default joint arm (C = 1, m = 1) against `head_adapter` on the confirm
+  seeds. The confirm decision itself stays the mean-gap rule above.
+- Every decision JSON records the SHA-256 of `scripts/w2w3_decisions.py`,
+  because the package `code_sha256` does not cover scripts.
 
 **Secondary analysis (descriptive, not decisions):**
 
@@ -319,6 +342,29 @@ the write-up says so.
     decision here.
   - Source: a peer follow-up (learning-rate confound, default drift) and
     the third audit's non-blocking notes.
+
+- **Revision 5 (2026-12-08; W3 running, before any W2 run).**
+  - The control levels are now chosen on the selection seed 2050, through
+    the new stages `c_select` and `lr_select` (6 runs). Before this, the
+    best level was taken on the confirm seeds, which biased the controls
+    upward.
+  - The control verdicts are now paired 90% CIs with a 0.5 pp
+    non-inferiority margin and an explicit "inconclusive" outcome, instead
+    of a bare 0.5 pp difference of means (about 1 SE). A precision note is
+    added.
+  - Only the W2 spec and `scripts/w2w3_decisions.py control` changed. W3,
+    the gate and `src/` are untouched, so the running W3 sweep and its code
+    fingerprint are unaffected.
+  - Source: a peer critique (selection asymmetry and an underpowered margin
+    in the learning-rate control).
+  - **What had been seen of W3 when this was written:**
+    - round 1 of one W3 run (FFA r = 8, adapter seed 101, run seed 2040):
+      head norm 12.58, adapter norm 11.52, adapter squared share 0.45,
+      joint norm 17.08, 10 of 10 clients over the clip;
+    - the dependency versions and `code_sha256` of three W3 runs.
+
+    No W3 accuracy and no W2 data had been seen. Revision 5 does not touch
+    the gate.
 
 ## Appendix: default `A` draw check (2026-12-08)
 

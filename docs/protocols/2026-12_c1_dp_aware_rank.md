@@ -349,6 +349,16 @@ seed 2029, no DP).**
   lr 0.05.
 - FFA-LoRA uploads 16.39 MB per run against 3.28 MB for head-only, about
   5.0× [measured].
+- **Rounds budget [measured].** FFA-LoRA's selected (best-validation) round
+  was 15 or 16 in 6 of 8 cells, and its final round tied its best in 3.
+  Head-only peaked at rounds 5–13 (median 9) and then declined. 16 rounds
+  may therefore under-train FFA-LoRA relative to head-only [inferred].
+  Rounds were never varied, so this is a confound of the screen, not a
+  finding about `B`.
+- **Power [derived].** With one seed per cell, a gap's evaluation-noise SE
+  is about 0.92 pp. The expected maximum of 8 null gaps is then about
+  +1.3 pp, so the observed +1.26 pp is consistent with no effect. A true
+  2.0 pp gap would pass the 2.0 pp bar only about half the time.
 - The best cell (1,024 records, lr 0.05, 3 epochs) also had the largest gap
   in the seen P1 runs (seed 2026), +1.84 pp. The other P1 gaps were at most
   +0.12 pp. Two seeds pointing the same way is not evidence of an effect at
@@ -360,7 +370,20 @@ seed 2029, no DP).**
   ≥ 2 pp over a head-only control.
 - H1.2 (the rank-policy comparison under noise) moves to the RTX 3090 grid,
   and the noise stage did not run.
-- No claim about rank policies under DP follows from this sweep.
+- No claim about rank policies under DP follows from this sweep. Gating the
+  noise stage on an FFA-LoRA − head-only gap ≥ 2 pp, rather than on `B`
+  carrying signal above the noise, left H1.2 untested. Changing that gate
+  needs a new spec id and a dated revision that says the change was
+  informed by this outcome.
+- Do not lower the 2.0 pp bar after the fact. Do not pool P1 (seen) with
+  this sweep. Do not cite test-split gaps.
+- **Provenance.** All 16 cells ran at `git_revision` 969f2b7 with a dirty
+  worktree, `code_sha256` 28f5519d…. That source tree was later committed
+  together with the W2/W3 change (commit fbe1f96), so no commit contains
+  exactly the code these cells ran. Its fingerprint is recorded in every
+  `run_config.json`. To rebuild it, take fbe1f96 and revert the W2/W3 and
+  later package changes, then check the result against `code_sha256`
+  28f5519d…. This has not been done.
 - Downstream: the W2/W3 protocol
   ([2026-12_w2_w3_clip_split_adapter_seed.md](2026-12_w2_w3_clip_split_adapter_seed.md))
   fixed its regime earlier, from P1 norms. That regime coincides with this

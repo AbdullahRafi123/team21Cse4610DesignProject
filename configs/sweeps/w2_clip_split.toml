@@ -81,10 +81,22 @@ control = { clip-groups = "joint" }
 min-gap = 1.0
 require = "mean"       # SE of the 3-seed mean gap >= ~0.53 pp (eval noise only; lower bound)
 
-# Stage 3 (runs only if confirm passes): tuned-joint-clip control at the
-# selected noise level and the confirm seeds. If joint clipping at C = 0.5 or
-# C = 2.0 comes within 0.5 pp of the confirmed head_adapter mean, the gain is
-# attributed to clip tuning, not to the split (protocol, control falsifiers).
+# Control stages (run only if confirm passes), at the selected (f, noise).
+# Each control level is chosen on the selection seed 2050, as the split was,
+# and evaluated on the confirm seeds 2051-2053 (all levels run there; the
+# decision script uses only the level chosen on 2050). Verdicts are paired
+# 90% CIs (protocol, "Control falsifiers").
+#
+# Clip-tuning control: joint clipping at C = 0.5 or 2.0; noise scales with C.
+[[stage]]
+name = "c_select"
+from = "split"
+requires = ["confirm"]
+seeds = [2050]
+variants = [{ clip-groups = "joint" }]
+[stage.grid]
+client-update-clip = [0.5, 2.0]
+
 [[stage]]
 name = "joint_c_control"
 from = "split"
@@ -94,13 +106,19 @@ variants = [{ clip-groups = "joint" }]
 [stage.grid]
 client-update-clip = [0.5, 2.0]
 
-# Stage 4 (runs only if confirm passes): learning-rate control. A clip split
-# acts much like a per-group step size, so joint clipping with the head at
-# {0.25, 0.5, 2, 4} x the local learning rate (adapter lr fixed) is run at the
-# selected noise level and the confirm seeds. If the best of these comes
-# within 0.5 pp of the confirmed head_adapter mean, the gain is reproduced by
-# a per-group step size and is not reported as a clip-split effect
-# (protocol, control falsifiers; this one is applied first).
+# Learning-rate control: a clip split acts much like a per-group step size,
+# so joint clipping with the head at {0.25, 0.5, 2, 4} x the local learning
+# rate (adapter lr fixed). A tuned joint C rescales both groups together and
+# cannot separate the two; this control can.
+[[stage]]
+name = "lr_select"
+from = "split"
+requires = ["confirm"]
+seeds = [2050]
+variants = [{ clip-groups = "joint" }]
+[stage.grid]
+head-lr-multiplier = [0.25, 0.5, 2.0, 4.0]
+
 [[stage]]
 name = "lr_control"
 from = "split"
