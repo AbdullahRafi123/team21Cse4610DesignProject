@@ -1,0 +1,64 @@
+# W3 — how much run-to-run variance comes from the frozen random A?
+# Pre-registered measurement sweep (docs/SWEEPS.md): a crossed stage and an
+# anchor stage, no selection, so the engine makes no decision; the analysis
+# is fixed in the protocol. Edit this file -> new sweep id/version, never mid-run.
+#
+#   python scripts/run_sweep.py --spec configs/sweeps/w3_adapter_seed.toml --dry-run
+#   python scripts/run_sweep.py --spec configs/sweeps/w3_adapter_seed.toml \
+#       --sweep-run-id <UTC-date>T_w3_adapter_seed_v1 --backend simulation --device cpu
+
+[sweep]
+id = "w3_adapter_seed_v1"
+protocol = "docs/protocols/2026-12_w2_w3_clip_split_adapter_seed.md"
+description = """Crossed adapter-seed x run-seed design to separate A-draw variance \
+from data/training-order variance for FFA-LoRA and Dynamic FFA-LoRA (no DP)."""
+rounds = 16
+retries = 1
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-warmup-rounds = 3
+rank-update-interval = 2
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 1024
+local-learning-rate = 0.05
+local-epochs = 3
+client-update-clip = 1.0
+method = "no_dp"
+epsilon = 0.0
+
+# Runs FIRST (before W2): it also measures seed variance and the pre-clip
+# head/adapter norm split that gate W2 (protocol, "Order and gating").
+#
+# 3 variants x 10 adapter seeds x 3 run seeds = 90 runs (~3 min each on CPU).
+# 10 adapter seeds give the A-draw component 9 df (5 would give 4).
+[[stage]]
+name = "measure"
+seeds = [2040, 2041, 2042]
+variants = [
+  { adapter-method = "ffa_lora", lora-rank = 8 },
+  { adapter-method = "ffa_lora", lora-rank = 2 },
+  { adapter-method = "dynamic_ffa_lora", lora-rank = 8, rank-policy = "energy" },
+]
+[stage.grid]
+adapter-seed = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
+
+# Anchor: does B matter in this regime at all? Head-only has no A, so it is
+# run once per run seed. If FFA r8 does not beat it by >= 1 pp (mean over the
+# 3 run seeds), a small A-draw component is expected trivially and W3 is
+# reported as uninformative about B-carrying regimes.
+[[stage]]
+name = "anchor"
+seeds = [2040, 2041, 2042]
+variants = [{ adapter-method = "head_only" }]

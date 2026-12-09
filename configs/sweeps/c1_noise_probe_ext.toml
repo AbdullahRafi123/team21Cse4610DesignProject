@@ -1,0 +1,49 @@
+# Approved by the user on 2026-12-09; runs after W3, after c1_noise_probe_v1 (protocol, "C1 noise probe").
+# Reference arms for c1_noise_probe_v1, same regime and seeds:
+#   - clip-only FFA r8 (SMPC eps 1e9: ~1.3e-5 accumulated noise per column over 32 rounds),
+#     the clean clipped signal reference (no-DP runs skip client clipping);
+#   - FFA r8 at SMPC eps 1e3 (~16 per column), where noise dominates trajectory divergence.
+# Noise levels only, not privacy.
+#
+#   OMP_NUM_THREADS=1 python scripts/run_sweep.py --spec configs/sweeps/c1_noise_probe_ext.toml \
+#       --sweep-run-id <UTC-date>T_c1_noise_probe_ext_v1 --backend simulation --device cpu --num-cpus 4
+
+[sweep]
+id = "c1_noise_probe_ext_v1"
+protocol = "docs/protocols/2026-12_c1_dp_aware_rank.md"
+description = """Exploratory reference arms for c1_noise_probe_v1: clip-only FFA r8 \
+(eps 1e9) and FFA r8 at eps 1e3, same regime and seeds."""
+rounds = 32
+retries = 1
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-warmup-rounds = 3
+rank-update-interval = 2
+rank-noise-z = 2.0
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 1024
+local-learning-rate = 0.05
+local-epochs = 3
+client-update-clip = 1.0
+method = "smpc_dp"
+
+[[stage]]
+name = "reference"
+seeds = [2070, 2071]
+variants = [
+  { adapter-method = "ffa_lora", epsilon = 1000000000.0 },
+  { adapter-method = "ffa_lora", epsilon = 1000.0 },
+]

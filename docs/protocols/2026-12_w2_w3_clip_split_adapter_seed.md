@@ -282,9 +282,23 @@ the write-up says so.
 4. Run W3, then `scripts/w2w3_decisions.py gate` and `w3` on it. If the
    gate passes, run W2, then `scripts/w2w3_decisions.py control` on it. All
    of this is chained and runs unattended; the engine and the decision
-   script are the only decision-makers.
+   script are the only decision-makers. *(The W2 part is superseded by the
+   2026-12-09 change note below: W2 no longer runs automatically.)*
 5. The results analyst writes up each sweep, and the integrity auditor
    reviews the write-up before it enters this file.
+
+**Change (user decision, 2026-12-09, relayed by the QA session).** W2 no
+longer starts automatically after W3, even if the gate passes. Reasons:
+- with 3 evaluation seeds, the paired 90% CIs are about ±1.5 pp
+  [estimate, QA], against the 0.5 pp margin;
+- the next C1 direction (N ≈ 1000) may make W2 moot.
+
+What happens instead:
+- After W3, its run-seed variance feeds a power calculation: how many seeds
+  W2 needs at the 0.5 pp margin.
+- The user then gets a revised W2 or a recommendation to drop it.
+- The post-W3 script still runs `w3` and `gate`, and it writes
+  `w2_not_run.json` with this reason.
 
 ## Deviations
 
@@ -296,6 +310,76 @@ the write-up says so.
    are simulation diagnostics; a deployment would have to drop them or
    privatize them.
 3. W2's gate uses no-DP trajectories as a proxy for the DP ones.
+4. **Execution: W3 v1 lost cells to out-of-memory; completed as rerun 1
+   (2026-12-08/09, before any W3 or W2 result was analysed).**
+   - *What happened (measured).* `20261208T_w3_adapter_seed_v1` ran
+     90 attempts: 47 passed and 42 failed (the 90th was stopped). From the
+     `as104` cells on, clients failed with numpy `_ArrayMemoryError`
+     (allocating the 146 MiB CIFAR-10 training array). The engine's check
+     rejected every run with a failed client update, so no failed run is
+     used. The cause was the machine's commit limit: about 61 of 64 GB
+     committed, with about 22 GB held by browsers and about 9 GB by the 20
+     Ray client actors. The sweep was stopped during `as108`. The chain then
+     wrote `w2_not_run.json` ("W3 incomplete") into the v1 sweep directory.
+     That directory and all failed run directories are kept unchanged.
+   - *Rerun.* `configs/sweeps/w3_adapter_seed_rerun1.toml` keeps v1's cells,
+     base values, seeds and rounds. It changes only the sweep id and
+     `reuse = "code"`. The 47 completed v1 runs are reused (same package
+     code fingerprint), and the remaining cells run under new tags
+     (sweep run id `20261209T_w3_adapter_seed_v1_rerun1`). Overwriting
+     v1's failed tags is avoided this way.
+   - *Runtime change.* The rerun and W2 use `--num-cpus 2` with
+     `OMP_NUM_THREADS=1`: 10 Ray actors instead of 20, each still using one
+     thread as in v1. The client computation is unchanged. Two things do
+     differ: which actor runs a client, and the server process's thread
+     count, which only affects validation arithmetic.
+   - *Reproducibility caveat.* The pipeline is not bit-reproducible in
+     either setting: FedAvg sums client updates in arrival order
+     (`strategy.py`), so float rounding varies with timing.
+   - *Check.* One completed v1 cell, FFA r8 `as101`/`s2040`, was rerun with
+     the new runtime into a scratch directory (not a result). Round-1 client
+     metrics differed only at about the 8th significant digit, for example
+     weighted train loss 0.93726111 vs 0.93726112. Validation metrics matched
+     to 6 decimals through round 2. After that the runs drifted apart:
+     final (round-16) validation accuracy was 77.48% in v1 and 76.90% in
+     the check.
+   - *Interpretation (inferred, one pair).* Rounding-level differences grow
+     chaotically to a few tenths of a pp over 16 rounds. This execution
+     noise is present in v1 too, through arrival order, and W3's residual
+     and run-seed terms absorb it. It is a property of the pipeline, not of
+     the rerun. The rerun cells carry the same kind of noise as the v1
+     cells, with no new systematic source. The W3 analysis treats all 90
+     cells alike; this note is its only record of the split between v1 and
+     rerun cells. One pair does not estimate the size of this noise.
+   - *Rerun attempt 2 stalled (measured).*
+     - `20261209T_w3_adapter_seed_v1_rerun1` ran with 10 actors. Its first
+       new cell (`dynamic … as104`/`s2041`) stalled in round 13: no client
+       answered within the 300 s round timeout, against about 12 s per
+       round normally. The machine was then at about 64 of 67 GB committed.
+       But the Windows System log shows Modern Standby entries at
+       03:53–03:57 and 04:03–04:09 local time, the window of that run. The
+       stall was most likely the machine sleeping, not memory [inferred].
+       That cell's retry completed and is a valid record.
+     - The sweep was stopped at the start of the next cell. The chain
+       wrote `w2_not_run.json` ("W3 incomplete") into that sweep directory.
+   - *Rerun attempt 3.* It continues under sweep run id
+     `20261209T_w3_adapter_seed_v1_rerun1b`, with the same spec
+     (`w3_adapter_seed_rerun1.toml`) and `reuse = "code"`. It uses
+     `--num-cpus 4` with `OMP_NUM_THREADS=1`: 5 actors, each still single
+     threaded, so clients run in two waves per round. A new run id keeps
+     the stopped cell's tag from being overwritten. W2 runs with the same
+     settings.
+   - *Rerun attempt 3 died in standby (measured).*
+     - The machine was in Modern Standby from 04:12 to 07:11 local time
+       (System log). Round 14 of attempt 3's first cell (`ffa r8 as106`/
+       `s2040`) spanned that window.
+     - On wake, Ray's node died ("dashboard_agent failed and raylet
+       fate-shares with it"), and the chain process ended with the Claude
+       session. No cell of `…_rerun1b` completed.
+   - *Rerun attempt 4.* Same spec and runtime settings, under sweep run id
+     `20261209T_w3_adapter_seed_v1_rerun1c`, with the session holding the
+     machine awake. The spec's header comment still shows `--num-cpus 2`
+     and the `rerun1` run id; this note supersedes it.
 
 ## Revision history
 

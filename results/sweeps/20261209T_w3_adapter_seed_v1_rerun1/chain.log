@@ -1,0 +1,709 @@
+[chain2] W3 rerun1 start 2026-12-08T22:00:42Z
+[stage] measure: 90 cells, inherited={}
+[reuse] measure/ffalora-lr8-as101/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as101_s2040
+[reuse] measure/ffalora-lr8-as101/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as101_s2041
+[reuse] measure/ffalora-lr8-as101/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as101_s2042
+[reuse] measure/ffalora-lr2-as101/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as101_s2040
+[reuse] measure/ffalora-lr2-as101/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as101_s2041
+[reuse] measure/ffalora-lr2-as101/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as101_s2042
+[reuse] measure/dynamicffalora-lr8-energy-as101/s2040 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as101_s2040
+[reuse] measure/dynamicffalora-lr8-energy-as101/s2041 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as101_s2041
+[reuse] measure/dynamicffalora-lr8-energy-as101/s2042 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as101_s2042
+[reuse] measure/ffalora-lr8-as102/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as102_s2040
+[reuse] measure/ffalora-lr8-as102/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as102_s2041
+[reuse] measure/ffalora-lr8-as102/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as102_s2042
+[reuse] measure/ffalora-lr2-as102/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as102_s2040
+[reuse] measure/ffalora-lr2-as102/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as102_s2041
+[reuse] measure/ffalora-lr2-as102/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as102_s2042
+[reuse] measure/dynamicffalora-lr8-energy-as102/s2040 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as102_s2040
+[reuse] measure/dynamicffalora-lr8-energy-as102/s2041 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as102_s2041
+[reuse] measure/dynamicffalora-lr8-energy-as102/s2042 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as102_s2042
+[reuse] measure/ffalora-lr8-as103/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as103_s2040
+[reuse] measure/ffalora-lr8-as103/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as103_s2041
+[reuse] measure/ffalora-lr8-as103/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as103_s2042
+[reuse] measure/ffalora-lr2-as103/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as103_s2040
+[reuse] measure/ffalora-lr2-as103/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as103_s2041
+[reuse] measure/ffalora-lr2-as103/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as103_s2042
+[reuse] measure/dynamicffalora-lr8-energy-as103/s2040 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as103_s2040
+[reuse] measure/dynamicffalora-lr8-energy-as103/s2041 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as103_s2041
+[reuse] measure/dynamicffalora-lr8-energy-as103/s2042 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as103_s2042
+[reuse] measure/ffalora-lr8-as104/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as104_s2040
+[reuse] measure/ffalora-lr8-as104/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as104_s2041_retry1
+[reuse] measure/ffalora-lr8-as104/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as104_s2042
+[reuse] measure/ffalora-lr2-as104/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as104_s2040_retry1
+[reuse] measure/ffalora-lr2-as104/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as104_s2041
+[reuse] measure/ffalora-lr2-as104/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as104_s2042_retry1
+[reuse] measure/dynamicffalora-lr8-energy-as104/s2040 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as104_s2040_retry1
+[run] 20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041 (attempt 1/2)
+exec: C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Scripts\python.exe -m lightdp_fl.simulate --app D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba --num-supernodes ... tag=20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041
+[93mWARNING [0m:   Ray support on Windows is experimental and may not work as expected. On Windows, Flower Simulations run best in WSL2: https://learn.microsoft.com/en-us/windows/wsl/about
+CUDA check: available=False; visible_devices=[]; selected_device=cpu
+[setup] training-derived CIFAR-10 validation data/features: loading
+[setup] validation data/features: ready
+C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\ray\_private\worker.py:2051: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[92mINFO [0m:      Starting Flower ServerApp, config: num_rounds=16, round_timeout=300.0s
+[92mINFO [0m:      
+[92mINFO [0m:      [INIT]
+[92mINFO [0m:      Using initial global parameters provided by strategy
+[92mINFO [0m:      Starting evaluation of initial global parameters
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=0 val_loss=2.847304 val_accuracy=14.10% epsilon=inf progress=0/16 ETA=estimating
+[92mINFO [0m:      initial parameters (loss, other metrics): 2.847304105758667, {'val_accuracy': 14.100000262260437, 'epsilon': inf}
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 1]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=46432)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu
+[36m(ClientAppActor pid=46432)[0m [setup] client 2/10 data/features: loading
+[36m(ClientAppActor pid=46432)[0m [setup] client 2/10 data/features: ready records=1024 source=partitioned CIFAR-10
+[clients] round 1/16 [------------------------]   0.0% microbatches=0/384 clients_done=0/10 clients_started=4/10
+[clients] round 1/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 1/16 [##########--------------]  43.8% microbatches=420/960 clients_done=0/10 clients_started=10/10
+[clients] round 1/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[93mWARNING [0m:   No fit_metrics_aggregation_fn provided
+[clients] round 1/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 1/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=1 val_loss=1.028760 val_accuracy=65.36% epsilon=inf progress=1/16 avg_round=19.4s ETA~00:04:52
+[92mINFO [0m:      fit progress: (1, 1.0287601947784424, {'val_accuracy': 65.35999774932861, 'epsilon': inf}, 16.59031099989079)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 2]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster] (Ray deduplicates logs by default. Set RAY_DEDUP_LOGS=0 to disable log deduplication, or see https://docs.ray.io/en/master/ray-observability/user-guides/configure-logging.html#log-deduplication for more options.)[0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 1/10 data/features: loading[32m [repeated 9x across cluster][0m
+[36m(ClientAppActor pid=68724)[0m [setup] client 5/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 9x across cluster][0m
+[clients] round 2/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 2/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 2/16 [############------------]  52.1% microbatches=500/960 clients_done=0/10 clients_started=10/10
+[clients] round 2/16 [##################------]  78.1% microbatches=750/960 clients_done=0/10 clients_started=10/10
+[36m(pid=gcs_server)[0m [2026-12-09 04:01:19,687 E 33168 14856] (gcs_server.exe) gcs_server.cc:302: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[33m(raylet)[0m [2026-12-09 04:01:21,319 E 68664 71080] (raylet.exe) main.cc:975: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[clients] round 2/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=2 val_loss=0.915077 val_accuracy=68.64% epsilon=inf progress=2/16 avg_round=15.5s ETA~00:03:37
+[92mINFO [0m:      fit progress: (2, 0.9150774478912354, {'val_accuracy': 68.63999962806702, 'epsilon': inf}, 28.067907700082287)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 3]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 5/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68636)[0m [setup] client 7/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 2/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[2026-12-09 04:01:23,535 E 68580 69124] core_worker_process.cc:825: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[clients] round 3/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 3/16 [#######-----------------]  32.3% microbatches=310/960 clients_done=0/10 clients_started=10/10
+[clients] round 3/16 [###############---------]  62.5% microbatches=600/960 clients_done=0/10 clients_started=10/10
+[clients] round 3/16 [####################----]  83.3% microbatches=800/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 3/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=3 val_loss=0.865518 val_accuracy=71.16% epsilon=inf progress=3/16 avg_round=14.3s ETA~00:03:06
+[92mINFO [0m:      fit progress: (3, 0.8655180931091309, {'val_accuracy': 71.16000056266785, 'epsilon': inf}, 40.055112699978054)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 4]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 7/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=6132)[0m [setup] client 5/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 3/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 4/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 4/16 [########----------------]  35.4% microbatches=340/960 clients_done=0/10 clients_started=10/10
+[clients] round 4/16 [##############----------]  61.5% microbatches=590/960 clients_done=0/10 clients_started=10/10
+[clients] round 4/16 [#####################---]  88.5% microbatches=850/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 4/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=4 val_loss=0.835870 val_accuracy=71.96% epsilon=inf progress=4/16 avg_round=13.6s ETA~00:02:43
+[92mINFO [0m:      fit progress: (4, 0.8358701467514038, {'val_accuracy': 71.96000218391418, 'epsilon': inf}, 51.42312649986707)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 5]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 9/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=6132)[0m [setup] client 1/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 5/16 [------------------------]   0.0% microbatches=0/96 clients_done=0/10 clients_started=1/10
+[clients] round 5/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 5/16 [##########--------------]  42.7% microbatches=410/960 clients_done=0/10 clients_started=10/10
+[clients] round 5/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 5/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 5/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=5 val_loss=0.815730 val_accuracy=72.60% epsilon=inf progress=5/16 avg_round=13.1s ETA~00:02:25
+[92mINFO [0m:      fit progress: (5, 0.8157299757003784, {'val_accuracy': 72.60000109672546, 'epsilon': inf}, 62.7071165998932)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 6]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=6132)[0m [setup] client 4/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=6132)[0m [setup] client 4/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 6/16 [------------------------]   2.1% microbatches=20/960 clients_done=0/10 clients_started=10/10
+[clients] round 6/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 6/16 [#############-----------]  56.2% microbatches=540/960 clients_done=0/10 clients_started=10/10
+[clients] round 6/16 [####################----]  83.3% microbatches=800/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 6/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=6 val_loss=0.810595 val_accuracy=73.06% epsilon=inf progress=6/16 avg_round=12.8s ETA~00:02:09
+[92mINFO [0m:      fit progress: (6, 0.810594916343689, {'val_accuracy': 73.05999994277954, 'epsilon': inf}, 73.97984379995614)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 7]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 4/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 4/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 6/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 7/16 [###---------------------]  14.6% microbatches=140/960 clients_done=0/10 clients_started=10/10
+[clients] round 7/16 [##########--------------]  42.7% microbatches=410/960 clients_done=0/10 clients_started=10/10
+[clients] round 7/16 [################--------]  66.7% microbatches=640/960 clients_done=0/10 clients_started=10/10
+[clients] round 7/16 [######################--]  95.0% microbatches=912/960 clients_done=2/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 7/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=7 val_loss=0.790574 val_accuracy=73.36% epsilon=inf progress=7/16 avg_round=12.6s ETA~00:01:54
+[92mINFO [0m:      fit progress: (7, 0.7905744314193726, {'val_accuracy': 73.36000204086304, 'epsilon': inf}, 85.29708729987033)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 8]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 1/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=6132)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 8/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 8/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 8/16 [############------------]  50.0% microbatches=480/960 clients_done=0/10 clients_started=10/10
+[clients] round 8/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 8/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=8 val_loss=0.788273 val_accuracy=73.86% epsilon=inf progress=8/16 avg_round=12.5s ETA~00:01:40
+[92mINFO [0m:      fit progress: (8, 0.7882733345031738, {'val_accuracy': 73.86000156402588, 'epsilon': inf}, 96.7808618999552)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 9]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=6132)[0m [setup] client 3/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 8/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 9/16 [#-----------------------]   6.2% microbatches=60/960 clients_done=0/10 clients_started=10/10
+[clients] round 9/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 9/16 [#############-----------]  57.3% microbatches=550/960 clients_done=0/10 clients_started=10/10
+[clients] round 9/16 [####################----]  83.3% microbatches=800/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 9/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=9 val_loss=0.787106 val_accuracy=73.76% epsilon=inf progress=9/16 avg_round=12.3s ETA~00:01:27
+[92mINFO [0m:      fit progress: (9, 0.7871060371398926, {'val_accuracy': 73.7600028514862, 'epsilon': inf}, 108.04379380005412)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 10]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 9/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 10/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 10/16 [##########--------------]  41.7% microbatches=400/960 clients_done=0/10 clients_started=10/10
+[clients] round 10/16 [################--------]  69.8% microbatches=670/960 clients_done=0/10 clients_started=10/10
+[clients] round 10/16 [#######################-]  99.4% microbatches=954/960 clients_done=9/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 10/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=10 val_loss=0.789739 val_accuracy=74.26% epsilon=inf progress=10/16 avg_round=12.2s ETA~00:01:14
+[92mINFO [0m:      fit progress: (10, 0.7897388935089111, {'val_accuracy': 74.26000237464905, 'epsilon': inf}, 119.24582790001296)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 11]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 2/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=71520)[0m [setup] client 8/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 11/16 [------------------------]   1.0% microbatches=10/960 clients_done=0/10 clients_started=10/10
+[clients] round 11/16 [#######-----------------]  30.2% microbatches=290/960 clients_done=0/10 clients_started=10/10
+[clients] round 11/16 [############------------]  53.1% microbatches=510/960 clients_done=0/10 clients_started=10/10
+[clients] round 11/16 [###################-----]  82.3% microbatches=790/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 11/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=11 val_loss=0.785477 val_accuracy=74.48% epsilon=inf progress=11/16 avg_round=12.1s ETA~00:01:01
+[92mINFO [0m:      fit progress: (11, 0.7854766249656677, {'val_accuracy': 74.47999715805054, 'epsilon': inf}, 130.567212899914)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 12]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 11/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 12/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 12/16 [#########---------------]  38.5% microbatches=370/960 clients_done=0/10 clients_started=10/10
+[clients] round 12/16 [###############---------]  62.5% microbatches=600/960 clients_done=0/10 clients_started=10/10
+[clients] round 12/16 [######################--]  91.7% microbatches=880/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 12/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041] round=12 val_loss=0.791579 val_accuracy=74.54% epsilon=inf progress=12/16 avg_round=12.1s ETA~00:00:49
+[92mINFO [0m:      fit progress: (12, 0.7915794253349304, {'val_accuracy': 74.54000115394592, 'epsilon': inf}, 142.01588479988277)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 13]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=55480)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68724)[0m [setup] client 3/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68724)[0m [setup] client 3/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 12/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 13/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 13/16 [##########--------------]  42.7% microbatches=410/960 clients_done=0/10 clients_started=10/10
+[clients] round 13/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 0 results and 10 failures
+[91mERROR [0m:     ServerApp thread raised an exception: FedAvg round 13 returned no client results
+[91mERROR [0m:     Traceback (most recent call last):
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\simulation\run_simulation.py", line 282, in server_th_with_start_checks
+    updated_context = _run(
+                      ^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\run_serverapp.py", line 61, in run
+    server_app(grid=grid, context=context)
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server_app.py", line 165, in __call__
+    start_grid(
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\compat\app.py", line 89, in start_grid
+    hist = run_fl(
+           ^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server.py", line 487, in run_fl
+    hist, elapsed_time = server.fit(
+                         ^^^^^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server.py", line 114, in fit
+    res_fit = self.fit_round(
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server.py", line 246, in fit_round
+    ] = self.strategy.aggregate_fit(server_round, results, failures)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba\src\lightdp_fl\strategy.py", line 285, in aggregate_fit
+    raise RuntimeError(f"FedAvg round {global_round} returned no client results")
+RuntimeError: FedAvg round 13 returned no client results
+
+Exception in thread Thread-1 (server_th_with_start_checks):
+Traceback (most recent call last):
+  File "C:\Users\adnan\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "C:\Users\adnan\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\simulation\run_simulation.py", line 282, in server_th_with_start_checks
+    updated_context = _run(
+                      ^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\run_serverapp.py", line 61, in run
+    server_app(grid=grid, context=context)
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server_app.py", line 165, in __call__
+    start_grid(
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\compat\app.py", line 89, in start_grid
+    hist = run_fl(
+           ^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server.py", line 487, in run_fl
+    hist, elapsed_time = server.fit(
+                         ^^^^^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server.py", line 114, in fit
+    res_fit = self.fit_round(
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\server\server.py", line 246, in fit_round
+    ] = self.strategy.aggregate_fit(server_round, results, failures)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba\src\lightdp_fl\strategy.py", line 285, in aggregate_fit
+    raise RuntimeError(f"FedAvg round {global_round} returned no client results")
+RuntimeError: FedAvg round 13 returned no client results
+[91mERROR [0m:     ['`metadata.ttl` must be higher than zero', 'Message TTL has expired']
+[clients] round 13/16 [#######################-]  96.2% microbatches=924/960 clients_done=4/10 clients_started=10/10
+[36m(ClientAppActor pid=38296)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 9x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 8/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=38296)[0m [setup] client 8/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 13/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 13/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba\src\lightdp_fl\simulate.py", line 33, in <module>
+    main()
+  File "D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba\src\lightdp_fl\simulate.py", line 29, in main
+    run_simulation_from_cli()
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\simulation\run_simulation.py", line 154, in run_simulation_from_cli
+    _ = _run_simulation(
+        ^^^^^^^^^^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\simulation\run_simulation.py", line 523, in _run_simulation
+    updated_context = _main_loop(*args)
+                      ^^^^^^^^^^^^^^^^^
+  File "C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\flwr\simulation\run_simulation.py", line 421, in _main_loop
+    raise RuntimeError("Exception in ServerApp thread")
+RuntimeError: Exception in ServerApp thread
+[fail] 20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041 exit=1 after 549s: Flower returned without creating all required run records under D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba\results\experiments\adnan-samir-windows-amd64-cae839b9\20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041; missing train_rounds.csv means no client aggregation was recorded
+[run] 20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1 (attempt 2/2)
+exec: C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Scripts\python.exe -m lightdp_fl.simulate --app D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba --num-supernodes ... tag=20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1
+[93mWARNING [0m:   Ray support on Windows is experimental and may not work as expected. On Windows, Flower Simulations run best in WSL2: https://learn.microsoft.com/en-us/windows/wsl/about
+CUDA check: available=False; visible_devices=[]; selected_device=cpu
+[setup] training-derived CIFAR-10 validation data/features: loading
+[setup] validation data/features: ready
+C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Lib\site-packages\ray\_private\worker.py:2051: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[92mINFO [0m:      Starting Flower ServerApp, config: num_rounds=16, round_timeout=300.0s
+[92mINFO [0m:      
+[92mINFO [0m:      [INIT]
+[92mINFO [0m:      Using initial global parameters provided by strategy
+[92mINFO [0m:      Starting evaluation of initial global parameters
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=0 val_loss=2.847304 val_accuracy=14.10% epsilon=inf progress=0/16 ETA=estimating
+[92mINFO [0m:      initial parameters (loss, other metrics): 2.847304105758667, {'val_accuracy': 14.100000262260437, 'epsilon': inf}
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 1]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu
+[36m(ClientAppActor pid=70884)[0m [setup] client 9/10 data/features: loading
+[36m(ClientAppActor pid=70884)[0m [setup] client 9/10 data/features: ready records=1024 source=partitioned CIFAR-10
+[clients] round 1/16 [------------------------]   2.1% microbatches=20/960 clients_done=0/10 clients_started=10/10
+[clients] round 1/16 [#####-------------------]  22.9% microbatches=220/960 clients_done=0/10 clients_started=10/10
+[clients] round 1/16 [#############-----------]  54.2% microbatches=520/960 clients_done=0/10 clients_started=10/10
+[clients] round 1/16 [##################------]  76.0% microbatches=730/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[93mWARNING [0m:   No fit_metrics_aggregation_fn provided
+[clients] round 1/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=1 val_loss=1.028760 val_accuracy=65.36% epsilon=inf progress=1/16 avg_round=18.7s ETA~00:04:41
+[92mINFO [0m:      fit progress: (1, 1.0287601947784424, {'val_accuracy': 65.35999774932861, 'epsilon': inf}, 16.020019000163302)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 2]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster] (Ray deduplicates logs by default. Set RAY_DEDUP_LOGS=0 to disable log deduplication, or see https://docs.ray.io/en/master/ray-observability/user-guides/configure-logging.html#log-deduplication for more options.)[0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: loading[32m [repeated 9x across cluster][0m
+[36m(ClientAppActor pid=58092)[0m [setup] client 8/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 9x across cluster][0m
+[clients] round 1/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 2/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 2/16 [##########--------------]  41.7% microbatches=400/960 clients_done=0/10 clients_started=10/10
+[clients] round 2/16 [###############---------]  63.5% microbatches=610/960 clients_done=0/10 clients_started=10/10
+[clients] round 2/16 [######################--]  94.4% microbatches=906/960 clients_done=1/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[36m(pid=gcs_server)[0m [2026-12-09 04:10:28,719 E 70484 70044] (gcs_server.exe) gcs_server.cc:302: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[clients] round 2/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[33m(raylet)[0m [2026-12-09 04:10:30,186 E 71328 62024] (raylet.exe) main.cc:975: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=2 val_loss=0.915109 val_accuracy=68.58% epsilon=inf progress=2/16 avg_round=14.9s ETA~00:03:28
+[92mINFO [0m:      fit progress: (2, 0.9151094555854797, {'val_accuracy': 68.58000159263611, 'epsilon': inf}, 27.013890800066292)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 3]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=65800)[0m [setup] client 7/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 3/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[2026-12-09 04:10:32,355 E 65224 21436] core_worker_process.cc:825: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[clients] round 3/16 [#####-------------------]  22.9% microbatches=220/960 clients_done=0/10 clients_started=10/10
+[clients] round 3/16 [############------------]  52.1% microbatches=500/960 clients_done=0/10 clients_started=10/10
+[clients] round 3/16 [###################-----]  79.2% microbatches=760/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 3/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=3 val_loss=0.865014 val_accuracy=71.12% epsilon=inf progress=3/16 avg_round=13.6s ETA~00:02:57
+[92mINFO [0m:      fit progress: (3, 0.8650139570236206, {'val_accuracy': 71.11999988555908, 'epsilon': inf}, 38.02922800020315)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 4]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 5/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 5/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 3/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 4/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 4/16 [#########---------------]  40.6% microbatches=390/960 clients_done=0/10 clients_started=10/10
+[clients] round 4/16 [###############---------]  63.5% microbatches=610/960 clients_done=0/10 clients_started=10/10
+[clients] round 4/16 [######################--]  93.3% microbatches=896/960 clients_done=1/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 4/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=4 val_loss=0.835780 val_accuracy=71.88% epsilon=inf progress=4/16 avg_round=13.0s ETA~00:02:37
+[92mINFO [0m:      fit progress: (4, 0.8357800841331482, {'val_accuracy': 71.88000082969666, 'epsilon': inf}, 49.38448270014487)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 5]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68728)[0m [setup] client 8/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 3/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 5/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 5/16 [#####-------------------]  21.9% microbatches=210/960 clients_done=0/10 clients_started=10/10
+[clients] round 5/16 [############------------]  52.1% microbatches=500/960 clients_done=0/10 clients_started=10/10
+[clients] round 5/16 [##################------]  75.0% microbatches=720/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 5/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=5 val_loss=0.816076 val_accuracy=72.50% epsilon=inf progress=5/16 avg_round=12.7s ETA~00:02:20
+[92mINFO [0m:      fit progress: (5, 0.8160758018493652, {'val_accuracy': 72.50000238418579, 'epsilon': inf}, 60.61934940004721)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 6]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 5/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 6/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 6/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 6/16 [##############----------]  61.5% microbatches=590/960 clients_done=0/10 clients_started=10/10
+[clients] round 6/16 [####################----]  85.4% microbatches=820/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 6/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=6 val_loss=0.810767 val_accuracy=73.00% epsilon=inf progress=6/16 avg_round=12.4s ETA~00:02:05
+[92mINFO [0m:      fit progress: (6, 0.8107668161392212, {'val_accuracy': 73.00000190734863, 'epsilon': inf}, 71.94600070011802)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 7]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=8764)[0m [setup] client 3/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 6/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 7/16 [####--------------------]  19.8% microbatches=190/960 clients_done=0/10 clients_started=10/10
+[clients] round 7/16 [##########--------------]  42.7% microbatches=410/960 clients_done=0/10 clients_started=10/10
+[clients] round 7/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 7/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 7/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=7 val_loss=0.791182 val_accuracy=73.36% epsilon=inf progress=7/16 avg_round=12.2s ETA~00:01:51
+[92mINFO [0m:      fit progress: (7, 0.7911820411682129, {'val_accuracy': 73.36000204086304, 'epsilon': inf}, 83.01228240015917)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 8]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 8/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 8/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 8/16 [#############-----------]  55.2% microbatches=530/960 clients_done=0/10 clients_started=10/10
+[clients] round 8/16 [####################----]  83.3% microbatches=800/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 8/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=8 val_loss=0.788531 val_accuracy=73.78% epsilon=inf progress=8/16 avg_round=12.1s ETA~00:01:37
+[92mINFO [0m:      fit progress: (8, 0.7885308861732483, {'val_accuracy': 73.78000020980835, 'epsilon': inf}, 94.15337900002487)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 9]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 8/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 9/16 [####--------------------]  19.8% microbatches=190/960 clients_done=0/10 clients_started=10/10
+[clients] round 9/16 [##########--------------]  41.7% microbatches=400/960 clients_done=0/10 clients_started=10/10
+[clients] round 9/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 9/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 9/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=9 val_loss=0.787290 val_accuracy=73.74% epsilon=inf progress=9/16 avg_round=12.0s ETA~00:01:24
+[92mINFO [0m:      fit progress: (9, 0.7872901558876038, {'val_accuracy': 73.73999953269958, 'epsilon': inf}, 105.19525080011226)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 10]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68728)[0m [setup] client 6/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 10/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 10/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 10/16 [#############-----------]  57.3% microbatches=550/960 clients_done=0/10 clients_started=10/10
+[clients] round 10/16 [####################----]  84.4% microbatches=810/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 10/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=10 val_loss=0.789495 val_accuracy=74.34% epsilon=inf progress=10/16 avg_round=11.9s ETA~00:01:12
+[92mINFO [0m:      fit progress: (10, 0.7894949913024902, {'val_accuracy': 74.3399977684021, 'epsilon': inf}, 116.15670430008322)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 11]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 1/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 10/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 11/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 11/16 [##########--------------]  43.8% microbatches=420/960 clients_done=0/10 clients_started=10/10
+[clients] round 11/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 11/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=11 val_loss=0.786864 val_accuracy=74.60% epsilon=inf progress=11/16 avg_round=11.8s ETA~00:01:00
+[92mINFO [0m:      fit progress: (11, 0.7868636250495911, {'val_accuracy': 74.59999918937683, 'epsilon': inf}, 127.11455020005815)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 12]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68728)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 4/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 11/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 12/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 12/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 12/16 [###############---------]  62.5% microbatches=600/960 clients_done=0/10 clients_started=10/10
+[clients] round 12/16 [#####################---]  88.5% microbatches=850/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 12/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=12 val_loss=0.791422 val_accuracy=74.48% epsilon=inf progress=12/16 avg_round=11.7s ETA~00:00:47
+[92mINFO [0m:      fit progress: (12, 0.7914220690727234, {'val_accuracy': 74.47999715805054, 'epsilon': inf}, 137.94057900016196)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 13]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 2/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=64584)[0m [setup] client 4/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 13/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 13/16 [#####-------------------]  21.9% microbatches=210/960 clients_done=0/10 clients_started=10/10
+[clients] round 13/16 [############------------]  52.1% microbatches=500/960 clients_done=0/10 clients_started=10/10
+[clients] round 13/16 [####################----]  83.3% microbatches=800/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 13/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=13 val_loss=0.796243 val_accuracy=74.90% epsilon=inf progress=13/16 avg_round=11.6s ETA~00:00:35
+[92mINFO [0m:      fit progress: (13, 0.7962433695793152, {'val_accuracy': 74.90000128746033, 'epsilon': inf}, 148.59073450020514)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 14]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 10/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 13/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 14/16 [####--------------------]  16.7% microbatches=160/960 clients_done=0/10 clients_started=10/10
+[clients] round 14/16 [##########--------------]  41.7% microbatches=400/960 clients_done=0/10 clients_started=10/10
+[clients] round 14/16 [#################-------]  72.9% microbatches=700/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 14/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=14 val_loss=0.791709 val_accuracy=75.06% epsilon=inf progress=14/16 avg_round=11.6s ETA~00:00:24
+[92mINFO [0m:      fit progress: (14, 0.7917089462280273, {'val_accuracy': 75.05999803543091, 'epsilon': inf}, 159.20691470010206)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 15]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=65800)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=68728)[0m [setup] client 4/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 14/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 15/16 [##----------------------]  10.4% microbatches=100/960 clients_done=0/10 clients_started=10/10
+[clients] round 15/16 [#######-----------------]  31.2% microbatches=300/960 clients_done=0/10 clients_started=10/10
+[clients] round 15/16 [###############---------]  62.5% microbatches=600/960 clients_done=0/10 clients_started=10/10
+[clients] round 15/16 [#####################---]  87.5% microbatches=840/960 clients_done=0/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 15/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=15 val_loss=0.803153 val_accuracy=75.42% epsilon=inf progress=15/16 avg_round=11.5s ETA~00:00:12
+[92mINFO [0m:      fit progress: (15, 0.803153395652771, {'val_accuracy': 75.41999816894531, 'epsilon': inf}, 170.17036660015583)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 16]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[36m(ClientAppActor pid=70884)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=8764)[0m [setup] client 10/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 9/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[clients] round 16/16 [------------------------]   0.0% microbatches=0/960 clients_done=0/10 clients_started=10/10
+[clients] round 16/16 [#####-------------------]  20.8% microbatches=200/960 clients_done=0/10 clients_started=10/10
+[clients] round 16/16 [##########--------------]  43.8% microbatches=420/960 clients_done=0/10 clients_started=10/10
+[clients] round 16/16 [################--------]  68.8% microbatches=660/960 clients_done=0/10 clients_started=10/10
+[clients] round 16/16 [#######################-]  96.5% microbatches=926/960 clients_done=6/10 clients_started=10/10
+[92mINFO [0m:      aggregate_fit: received 10 results and 0 failures
+[clients] round 16/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 16/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[clients] round 16/16 [########################] 100.0% microbatches=960/960 clients_done=10/10 clients_started=10/10
+[20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1] round=16 val_loss=0.800159 val_accuracy=75.36% epsilon=inf progress=16/16 avg_round=11.8s ETA~00:00:00
+[92mINFO [0m:      fit progress: (16, 0.800159215927124, {'val_accuracy': 75.3600001335144, 'epsilon': inf}, 185.91011430020444)
+[92mINFO [0m:      configure_evaluate: no clients selected, skipping evaluation
+[92mINFO [0m:      
+[92mINFO [0m:      [SUMMARY]
+[92mINFO [0m:      Run finished 16 round(s) in 185.91s
+[92mINFO [0m:      	History (loss, centralized):
+[92mINFO [0m:      		round 0: 2.847304105758667
+[92mINFO [0m:      		round 1: 1.0287601947784424
+[92mINFO [0m:      		round 2: 0.9151094555854797
+[92mINFO [0m:      		round 3: 0.8650139570236206
+[92mINFO [0m:      		round 4: 0.8357800841331482
+[92mINFO [0m:      		round 5: 0.8160758018493652
+[92mINFO [0m:      		round 6: 0.8107668161392212
+[92mINFO [0m:      		round 7: 0.7911820411682129
+[92mINFO [0m:      		round 8: 0.7885308861732483
+[92mINFO [0m:      		round 9: 0.7872901558876038
+[92mINFO [0m:      		round 10: 0.7894949913024902
+[92mINFO [0m:      		round 11: 0.7868636250495911
+[92mINFO [0m:      		round 12: 0.7914220690727234
+[92mINFO [0m:      		round 13: 0.7962433695793152
+[92mINFO [0m:      		round 14: 0.7917089462280273
+[92mINFO [0m:      		round 15: 0.803153395652771
+[92mINFO [0m:      		round 16: 0.800159215927124
+[92mINFO [0m:      	History (metrics, distributed, fit):
+[92mINFO [0m:      	{'weighted_train_loss': [(1, 2.2296064853668214),
+[92mINFO [0m:      	                         (2, 0.8974610447883606),
+[92mINFO [0m:      	                         (3, 0.7899112939834595),
+[92mINFO [0m:      	                         (4, 0.7231896758079529),
+[92mINFO [0m:      	                         (5, 0.6620446503162384),
+[92mINFO [0m:      	                         (6, 0.6242484271526336),
+[92mINFO [0m:      	                         (7, 0.5929133474826813),
+[92mINFO [0m:      	                         (8, 0.5568741202354431),
+[92mINFO [0m:      	                         (9, 0.529124167561531),
+[92mINFO [0m:      	                         (10, 0.5225660920143127),
+[92mINFO [0m:      	                         (11, 0.4873188555240631),
+[92mINFO [0m:      	                         (12, 0.47924774289131167),
+[92mINFO [0m:      	                         (13, 0.4539449900388718),
+[92mINFO [0m:      	                         (14, 0.4499894350767136),
+[92mINFO [0m:      	                         (15, 0.4339730441570282),
+[92mINFO [0m:      	                         (16, 0.4120010435581207)]}
+[92mINFO [0m:      	History (metrics, centralized):
+[92mINFO [0m:      	{'epsilon': [(0, inf),
+[92mINFO [0m:      	             (1, inf),
+[92mINFO [0m:      	             (2, inf),
+[92mINFO [0m:      	             (3, inf),
+[92mINFO [0m:      	             (4, inf),
+[92mINFO [0m:      	             (5, inf),
+[92mINFO [0m:      	             (6, inf),
+[92mINFO [0m:      	             (7, inf),
+[92mINFO [0m:      	             (8, inf),
+[92mINFO [0m:      	             (9, inf),
+[92mINFO [0m:      	             (10, inf),
+[92mINFO [0m:      	             (11, inf),
+[92mINFO [0m:      	             (12, inf),
+[92mINFO [0m:      	             (13, inf),
+[92mINFO [0m:      	             (14, inf),
+[92mINFO [0m:      	             (15, inf),
+[92mINFO [0m:      	             (16, inf)],
+[92mINFO [0m:      	 'val_accuracy': [(0, 14.100000262260437),
+[92mINFO [0m:      	                  (1, 65.35999774932861),
+[92mINFO [0m:      	                  (2, 68.58000159263611),
+[92mINFO [0m:      	                  (3, 71.11999988555908),
+[92mINFO [0m:      	                  (4, 71.88000082969666),
+[92mINFO [0m:      	                  (5, 72.50000238418579),
+[92mINFO [0m:      	                  (6, 73.00000190734863),
+[92mINFO [0m:      	                  (7, 73.36000204086304),
+[92mINFO [0m:      	                  (8, 73.78000020980835),
+[92mINFO [0m:      	                  (9, 73.73999953269958),
+[92mINFO [0m:      	                  (10, 74.3399977684021),
+[92mINFO [0m:      	                  (11, 74.59999918937683),
+[92mINFO [0m:      	                  (12, 74.47999715805054),
+[92mINFO [0m:      	                  (13, 74.90000128746033),
+[92mINFO [0m:      	                  (14, 75.05999803543091),
+[92mINFO [0m:      	                  (15, 75.41999816894531),
+[92mINFO [0m:      	                  (16, 75.3600001335144)]}
+[92mINFO [0m:      
+[36m(ClientAppActor pid=70884)[0m [93mWARNING [0m:   Manually terminating ClientAppActor
+[36m(ClientAppActor pid=12168)[0m CUDA check: available=False; visible_devices=[]; selected_device=cpu[32m [repeated 9x across cluster][0m
+[36m(ClientAppActor pid=12168)[0m [setup] client 5/10 data/features: loading[32m [repeated 10x across cluster][0m
+[36m(ClientAppActor pid=65800)[0m [setup] client 7/10 data/features: ready records=1024 source=partitioned CIFAR-10[32m [repeated 10x across cluster][0m
+[done] 20261209T_w3_adapter_seed_v1_rerun1_measure_dynamicffalora-lr8-energy-as104_s2041_retry1 in 201s
+[reuse] measure/dynamicffalora-lr8-energy-as104/s2042 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as104_s2042_retry1
+[reuse] measure/ffalora-lr8-as105/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as105_s2040_retry1
+[reuse] measure/ffalora-lr8-as105/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as105_s2041_retry1
+[reuse] measure/ffalora-lr8-as105/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr8-as105_s2042
+[reuse] measure/ffalora-lr2-as105/s2040 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as105_s2040_retry1
+[reuse] measure/ffalora-lr2-as105/s2041 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as105_s2041
+[reuse] measure/ffalora-lr2-as105/s2042 <- 20261208T_w3_adapter_seed_v1_measure_ffalora-lr2-as105_s2042
+[reuse] measure/dynamicffalora-lr8-energy-as105/s2040 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as105_s2040
+[reuse] measure/dynamicffalora-lr8-energy-as105/s2041 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as105_s2041
+[reuse] measure/dynamicffalora-lr8-energy-as105/s2042 <- 20261208T_w3_adapter_seed_v1_measure_dynamicffalora-lr8-energy-as105_s2042
+[run] 20261209T_w3_adapter_seed_v1_rerun1_measure_ffalora-lr8-as106_s2040 (attempt 1/2)
+exec: C:\Users\adnan\AppData\Local\Temp\claude\s\707109441400\scratchpad\venv\Scripts\python.exe -m lightdp_fl.simulate --app D:\thesis\team21Cse4610DesignProject\.claude\worktrees\project-architecture-upgrade-cb6eba --num-supernodes ... tag=20261209T_w3_adapter_seed_v1_rerun1_measure_ffalora-lr8-as106_s2040
+[93mWARNING [0m:   Ray support on Windows is experimental and may not work as expected. On Windows, Flower Simulations run best in WSL2: https://learn.microsoft.com/en-us/windows/wsl/about
+CUDA check: available=False; visible_devices=[]; selected_device=cpu
+[setup] training-derived CIFAR-10 validation data/features: loading
+[setup] validation data/features: ready
+[92mINFO [0m:      Starting Flower ServerApp, config: num_rounds=16, round_timeout=300.0s
+[92mINFO [0m:      
+[92mINFO [0m:      [INIT]
+[92mINFO [0m:      Using initial global parameters provided by strategy
+[92mINFO [0m:      Starting evaluation of initial global parameters
+[20261209T_w3_adapter_seed_v1_rerun1_measure_ffalora-lr8-as106_s2040] round=0 val_loss=2.965631 val_accuracy=6.32% epsilon=inf progress=0/16 ETA=estimating
+[92mINFO [0m:      initial parameters (loss, other metrics): 2.9656307697296143, {'val_accuracy': 6.319999694824219, 'epsilon': inf}
+[92mINFO [0m:      
+[92mINFO [0m:      [ROUND 1]
+[92mINFO [0m:      configure_fit: strategy sampled 10 clients (out of 10)
+[chain2] W3 sweep exit=1 2026-12-08T22:13:21Z
+[chain2] w3 decision exit=2
+[chain2] gate exit=2
+[chain2] W2 not run: W3 incomplete (gate exit 2) 2026-12-08T22:13:23Z

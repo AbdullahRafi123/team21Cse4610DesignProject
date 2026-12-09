@@ -1,0 +1,17 @@
+round,active_clients,examples,training_algorithm,adapter_method,aggregation,local_epochs,learning_rate,weighted_train_loss,mean_client_local_seconds,failures,mean_preclip_head_norm,mean_preclip_adapter_norm,mean_preclip_adapter_sq_share,mean_preclip_update_norm,clients_over_clip,download_bytes_per_client,upload_bytes_per_client,uplink_bytes,downlink_bytes,cumulative_uplink_bytes,cumulative_downlink_bytes
+1,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,9.092200000071898,0,nan,nan,0.56593431285695,nan,8,41000,41000.0,410000,410000,410000,410000
+2,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,9.26099999998696,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,820000,820000
+3,8,8192,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.457124999986263,2,nan,nan,0.0,nan,0,41000,41000.0,328000,410000,1148000,1230000
+4,9,9216,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.631888888879782,1,nan,nan,0.0,nan,0,41000,41000.0,369000,410000,1517000,1640000
+5,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.90930000001099,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,1927000,2050000
+6,9,9216,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.637111111130151,1,nan,nan,0.0,nan,0,41000,41000.0,369000,410000,2296000,2460000
+7,8,8192,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.363250000053085,2,nan,nan,0.0,nan,0,41000,41000.0,328000,410000,2624000,2870000
+8,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,9.25940000002738,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,3034000,3280000
+9,6,6144,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,7.911500000006829,4,nan,nan,0.0,nan,0,41000,41000.0,246000,410000,3280000,3690000
+10,8,8192,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.423750000016298,2,nan,nan,0.0,nan,0,41000,41000.0,328000,410000,3608000,4100000
+11,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.623599999980069,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,4018000,4510000
+12,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.878100000019185,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,4428000,4920000
+13,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.715599999995902,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,4838000,5330000
+14,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.568699999991804,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,5248000,5740000
+15,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.681200000015087,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,5658000,6150000
+16,10,10240,fedavg,ffa_lora,example_weighted_fedavg,3,0.05,nan,8.673299999977463,0,nan,nan,0.0,nan,0,41000,41000.0,410000,410000,6068000,6560000

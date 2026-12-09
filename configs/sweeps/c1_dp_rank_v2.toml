@@ -1,0 +1,107 @@
+# C1 v2 — DP-aware rank control, second CPU sweep. DRAFT: not pre-registered
+# until (1) the confirm min-gap below is filled from W3 by the formula in the
+# protocol ("C1 v2"), (2) scripts/c1v2_decisions.py exists, and (3) the
+# integrity audit approves. Do not launch before then.
+#
+# Changes from v1 (20261208T_c1_dp_rank_v1, no_eligible_group), each from a
+# documented weakness of v1 (protocol, "C1 v2 — why"):
+#   - 32 rounds, not 16 (FFA-LoRA still improving at round 15-16 in v1);
+#   - 2 seeds per screening cell, not 1 (v1's best gap was within noise);
+#   - a grid beyond the seen P1/v1 grid (2048 records, lr 0.1);
+#   - the noise stage no longer depends on an FFA - head-only accuracy gate;
+#     it always runs in the regime with the largest B gain, and each noise
+#     level counts as informative only if B carries signal above that
+#     level's noise (checked from no-DP B, not by the policy under test);
+#   - a noise ladder (epsilon 1e5, 1e4, 1e3) placed around the measured
+#     boundary where v1's best-cell B stops exceeding the accumulated noise
+#     (protocol, "C1 v2 — noise ladder").
+#
+#   python scripts/run_sweep.py --spec configs/sweeps/c1_dp_rank_v2.toml --dry-run
+
+[sweep]
+id = "c1_dp_rank_v2"
+protocol = "docs/protocols/2026-12_c1_dp_aware_rank.md"
+description = """C1 second CPU sweep: pick the no-DP regime with the largest B gain \
+(2 seeds, 32 rounds), test that gain on fresh seeds, and compare rank policies \
+across a noise ladder there, with per-level informativeness fixed in advance."""
+rounds = 32
+retries = 1
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-warmup-rounds = 3
+rank-update-interval = 2
+rank-noise-z = 2.0
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+local-epochs = 3
+client-update-clip = 1.0
+method = "no_dp"
+epsilon = 0.0
+
+# Stage 1: regime (no DP), 2 fresh seeds per cell. This is a selection, not a
+# test: it always picks the cell with the largest mean B gain (FFA-LoRA r8 -
+# head-only). min-gap is set so low that every complete group is eligible.
+[[stage]]
+name = "regime"
+seeds = [2060, 2061]
+variants = [{ adapter-method = "head_only" }, { adapter-method = "ffa_lora" }]
+[stage.grid]
+max-records-per-client = [1024, 2048]
+local-learning-rate = [0.05, 0.1]
+[stage.select]
+metric = "selected_validation_accuracy"
+treatment = { adapter-method = "ffa_lora" }
+control = { adapter-method = "head_only" }
+min-gap = -1000.0      # always select the largest mean gap (selection, not a test)
+tie-tolerance = 0.5    # pp; ties -> lower compute
+cost = ["max-records-per-client"]
+
+# Stage 2: test the selected regime's B gain on fresh seeds. Its result is
+# reported and conditions the interpretation; it does not gate stage 3.
+[[stage]]
+name = "confirm"
+kind = "confirm"
+from = "regime"
+seeds = [2062, 2063]
+[stage.select]
+metric = "selected_validation_accuracy"
+treatment = { adapter-method = "ffa_lora" }
+control = { adapter-method = "head_only" }
+min-gap = 999.0        # PLACEHOLDER: max(1.0, 1.645*sigma_run) rounded up to 0.1; sigma_run from
+                       # results/sweeps/20261209T_w3_adapter_seed_v1_rerun1c/w3_decision.json
+                       # (ffa_lora_r8, sqrt(a+d+e)); fallback 2.0 if W3 incomplete (protocol)
+require = "mean"
+
+# Stage 3: rank policies across the noise ladder, in the selected regime.
+# Runs whatever stage 2 shows. The no-DP head_only / ffa_lora cells at seeds
+# 2062-2063 are the confirm runs (reused within this sweep).
+# epsilon >= 1e3 are noise levels only, not meaningful privacy.
+[[stage]]
+name = "noise"
+from = "regime"
+seeds = [2062, 2063]
+variants = [
+  { adapter-method = "head_only" },
+  { adapter-method = "ffa_lora" },
+  { adapter-method = "dynamic_ffa_lora", rank-policy = "energy" },
+  { adapter-method = "dynamic_ffa_lora", rank-policy = "debiased" },
+]
+[stage.grid]
+noise = [
+  { method = "no_dp", epsilon = 0.0 },
+  { method = "smpc_dp", epsilon = 100000.0 },
+  { method = "smpc_dp", epsilon = 10000.0 },
+  { method = "smpc_dp", epsilon = 1000.0 },
+]
