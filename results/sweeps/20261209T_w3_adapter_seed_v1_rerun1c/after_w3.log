@@ -1,0 +1,4 @@
+[after_w3] chain4 wrapper stopped (W2 auto-start removed by user decision); waiting for sweep pid 29920 2026-12-09T03:38:26Z
+[after_w3] W3 sweep process ended 2026-12-09T07:53:55Z
+[after_w3] w3 decision exit=0
+[after_w3] gate exit=0

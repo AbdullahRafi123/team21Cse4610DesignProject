@@ -1,0 +1,56 @@
+# C1 noise-accumulation probe — EXPLORATORY. Not pre-registered evidence.
+# Protocol: docs/protocols/2026-12_c1_dp_aware_rank.md, "C1 noise probe".
+# Question: does DP noise in the aggregated B accumulate linearly in rounds, as the
+# debiased RankController assumes (sum of per-round variances), or does local training
+# contract it towards a stationary level? Answer decides whether N2 needs a
+# noise-memory factor (a later src/ change).
+#
+# This is exactly the 4-run subset of c1_dp_rank_v2 the user agreed to (debiased + FFA r8
+# at SMPC eps 1e4, 32 rounds, 2 seeds). The reference arms needed for the R reading
+# (clip-only eps 1e9, and FFA r8 at eps 1e3) are in c1_noise_probe_ext.toml, approved by
+# the user on 2026-12-09. Both sweeps are read together.
+# Fixed regime (no selection): the W3 / v1 regime, N=10, 1,024 records, lr 0.05,
+# 3 local epochs. eps 1e4 is a noise level, not privacy.
+#
+#   OMP_NUM_THREADS=1 python scripts/run_sweep.py --spec configs/sweeps/c1_noise_probe.toml \
+#       --sweep-run-id <UTC-date>T_c1_noise_probe_v1 --backend simulation --device cpu --num-cpus 4
+
+[sweep]
+id = "c1_noise_probe_v1"
+protocol = "docs/protocols/2026-12_c1_dp_aware_rank.md"
+description = """Exploratory: per-column B energy under SMPC-DP (eps 1e4) vs a clip-only \
+reference (eps 1e9), to measure how DP noise accumulates in B over 32 rounds."""
+rounds = 32
+retries = 1
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-warmup-rounds = 3
+rank-update-interval = 2
+rank-noise-z = 2.0
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 1024
+local-learning-rate = 0.05
+local-epochs = 3
+client-update-clip = 1.0
+method = "smpc_dp"
+
+[[stage]]
+name = "probe"
+seeds = [2070, 2071]
+variants = [
+  { adapter-method = "ffa_lora", epsilon = 10000.0 },
+  { adapter-method = "dynamic_ffa_lora", rank-policy = "debiased", epsilon = 10000.0 },
+]

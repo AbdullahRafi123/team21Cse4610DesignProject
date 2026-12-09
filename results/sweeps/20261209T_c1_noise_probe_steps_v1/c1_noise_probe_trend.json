@@ -1,0 +1,91 @@
+{
+  "rule": "c1_noise_probe_trend",
+  "reading": "inconsistent",
+  "monotone_by_seed": {
+    "2070": false,
+    "2071": false
+  },
+  "points": [
+    {
+      "source": "results\\sweeps\\20261209T_c1_noise_probe_v1\\c1_noise_probe.json",
+      "steps_per_round": 96,
+      "pullback_factor": 870.0036435389422,
+      "R_vec_eps1e4": {
+        "2070": {
+          "R": 0.9557194239390789,
+          "R_vec": 0.984622863663458
+        },
+        "2071": {
+          "R": 0.8471837973981962,
+          "R_vec": 0.9020615653308619
+        }
+      },
+      "R_eps1e3": {
+        "2070": {
+          "R": 0.7747790302560664,
+          "R_vec": 0.8113215608413296
+        },
+        "2071": {
+          "R": 0.9124060497898628,
+          "R_vec": 0.9304288188541148
+        }
+      }
+    },
+    {
+      "source": "results\\sweeps\\20261209T_c1_noise_probe_steps_v1\\c1_noise_probe_e3.json",
+      "steps_per_round": 6,
+      "pullback_factor": 17.82969,
+      "R_vec_eps1e4": {
+        "2070": {
+          "R": 0.6350631981772126,
+          "R_vec": 0.6241996760102374
+        },
+        "2071": {
+          "R": 0.5804079766662911,
+          "R_vec": 0.5818549447168933
+        }
+      },
+      "R_eps1e3": {
+        "2070": {
+          "R": 0.6858724525256514,
+          "R_vec": 0.6843906509958573
+        },
+        "2071": {
+          "R": 0.7517800716024718,
+          "R_vec": 0.7492846767652096
+        }
+      }
+    },
+    {
+      "source": "results\\sweeps\\20261209T_c1_noise_probe_steps_v1\\c1_noise_probe_e1.json",
+      "steps_per_round": 2,
+      "pullback_factor": 2.9,
+      "R_vec_eps1e4": {
+        "2070": {
+          "R": 0.8859882665107578,
+          "R_vec": 0.8812703224383239
+        },
+        "2071": {
+          "R": 0.6429164797964712,
+          "R_vec": 0.6386683564138826
+        }
+      },
+      "R_eps1e3": {
+        "2070": {
+          "R": 0.7539759281605094,
+          "R_vec": 0.7512397741573897
+        },
+        "2071": {
+          "R": 0.7521352975010733,
+          "R_vec": 0.7504840948622504
+        }
+      }
+    }
+  ],
+  "chance_monotone": {
+    "per_seed": 0.16666666666666666,
+    "all_seeds": 0.027777777777777776
+  },
+  "note": "exploratory; 2 seeds, direction only. With no effect and exchangeable values, a k-point series is non-decreasing by chance with probability 1/k! per seed (see chance_monotone). No tie tolerance: near-equal R_vec values decide the label by noise; read the per-point series. Shard size and curvature differ between regimes, so the trend supports but does not isolate c_E",
+  "script_sha256": "b03f440a6342742928ee58dcae24473d47af7c8660ac476f3b3bca6ce4dcde1b"
+}

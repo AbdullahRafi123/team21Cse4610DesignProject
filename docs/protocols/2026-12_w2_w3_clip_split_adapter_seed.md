@@ -300,6 +300,81 @@ What happens instead:
 - The post-W3 script still runs `w3` and `gate`, and it writes
   `w2_not_run.json` with this reason.
 
+**W2 power calculation (2026-12-09, after W3; derived from measured W3
+components; not yet audited).**
+- Inputs: W3 `w3_decision.json` (sweep `20261209T_w3_adapter_seed_v1_rerun1c`),
+  FFA r = 8, no DP. Truncated components: `σ²_a` = 0.212, `σ²_d` = 0.116,
+  `σ²_e` = 0.079 (pp²), so the run-to-run SD is about 0.64 pp. The
+  one-sided 95% upper bound on `σ²_e` is `18·MS_E/χ²_0.05(18)` = 0.151.
+- Verdict modelled: the control's "reproduces the gain" test, i.e. the
+  one-sided 95% lower bound of the mean paired difference above −0.5 pp.
+  Power is computed at a true difference of 0 with the noncentral t.
+- W3 cannot say how much of the seed effects cancel between two W2 arms
+  at the same seed (W3 has one arm per cell). So three cases are given:
+
+| SD of paired difference `d_s` | basis | power at n = 3 | 90% CI half-width at n = 3 | n for 80% / 90% power |
+| --- | --- | --- | --- | --- |
+| 0.40 pp | `√(2σ²_e)`: adapter and run-seed effects cancel | 0.43 | 0.67 pp | 6 / 8 |
+| 0.55 pp | the same, with the `σ²_e` upper bound | 0.29 | 0.93 pp | 10 / 12 |
+| 0.90 pp | `√(2·total)`: nothing cancels | 0.17 | 1.52 pp | 22 / 30 |
+
+- These are lower bounds on the noise W2 would see: W3 has no DP noise,
+  and W2 runs at SMPC ε ∈ {1e4, 1e3, 1e2}, which adds a fresh noise draw
+  to every run.
+- Cost [estimate]: W2 is 24 runs on seed 2050 (split, `c_select`,
+  `lr_select`) plus 8 runs per confirm seed (confirm ×2, `C` control ×2,
+  lr control ×4). That is 48 runs at n = 3, 72 at n = 6, 104 at n = 10 and
+  200 at n = 22. Recent uncontended W3 cells took about 3.5–6 min each, so
+  these are roughly 4, 6, 9 and 17 hours on this laptop. DP runs were not
+  timed.
+- Gate result (for the decision): pass. Adapter squared-norm share 0.62;
+  `B` gain 2.0 pp on selected validation accuracy (1.81 pp on test:
+  75.95 vs 74.14; the anchor has 3 runs). The fraction of clients over
+  the clip is 1.0, but these are pre-clip norms from no-DP runs, where no
+  clip is applied; under a clip of 1 the trajectory differs, so the
+  binding fraction is counterfactual [inferred].
+- QA recomputed the table from `cells.csv` and `w3_decision.json` and
+  agrees, except that it gets n = 9 rather than 10 for 80% power in the
+  0.55 pp row (a rounding-edge difference; 10 is kept as the conservative
+  value).
+- Middle option (QA): a 2-seed DP pilot of the confirm pair and controls
+  at the noise level W2 would use, to measure the real SD of `d_s` before
+  sizing W2 (about 8 runs per seed).
+
+**Decision (user, 2026-12-09, given directly after the power calculation):
+W2 is dropped.** Neither the revised W2 nor the 2-seed DP pilot runs.
+- Basis: at n = 3 the verdict has 17–43% power at the 0.5 pp margin, and
+  these figures are lower bounds because W3 had no DP noise. Adequate power
+  needs 6–30 confirm seeds (about 6–17 h), and the C1 v3 direction
+  (N ≈ 1000) may make the clip-split question moot.
+- Consequence: the protocol makes no claim about the clip split or about
+  the `c_select` / `lr_select` controls. The specs, the gate and
+  `scripts/w2w3_decisions.py control` stay in the repository unchanged as
+  the pre-registered design. The gate result above and `w2_gate.json` are
+  descriptive records, not evidence for W2's hypothesis.
+- `w2_not_run.json` in the rerun1c sweep directory still gives the reason
+  in force when it was written ("no automatic W2; re-decide after a power
+  calculation from W3"). It is a
+  generated record and is not edited; this note supersedes that reason.
+- Reopening W2 needs a new user decision and a new dated change note. The
+  starting point would be the DP pilot above, to measure the SD of `d_s`
+  with DP noise.
+
+**Points for the W3 write-up (recorded 2026-12-09, before the write-up).**
+- The FFA r = 2 secondary is not a variance result. 8 of 30 runs
+  diverged (NaN validation loss from round 1) and sit at 10% or the
+  round-0 value 14.1%; `MS_E` = 419. Its Holm "detectable" is reported as
+  *not interpretable (bimodal, 8/30 diverged)*, not as a second detection.
+- Likely cause [inferred, untested]: `lora-alpha` = 16 is fixed across
+  ranks and the scaling is `s = α/r` (`adapters/lora.py`), so r = 2 has
+  s = 8 against s = 2 at r = 8, with no clip under no-DP. The rank
+  contrast is confounded with a 4× scaling. Dynamic FFA-LoRA is built at
+  r_max = 8, so s = 2. If r = 2 matters later, rerun it at α = 4.
+- Failures cluster by adapter seed (as103 3/3, as107 2/3, as109 2/3,
+  as105 1/3), but a permutation of 8 random failures over 30 cells gives
+  this much clustering with p ≈ 0.12 [QA, computed]. Do not call the
+  divergence adapter-seed-determined.
+
 ## Deviations
 
 1. The regime is fixed from seen P1 data, using a final-weight norm proxy.
@@ -309,6 +384,12 @@ What happens instead:
 2. Pre-clip per-group norms are reported to the server unprivatized. They
    are simulation diagnostics; a deployment would have to drop them or
    privatize them.
+   - The DP claim covers the protected upload only, not this telemetry.
+   - They feed no in-run server decision. Verified 2026-12-09: they are
+     only logged to `train_rounds.csv`.
+   - W2's gate uses them offline, and only from no-DP W3 runs.
+   - No in-run use (adaptive clip, clip split, rank control) is allowed
+     unless the value is privatized and charged to the budget.
 3. W2's gate uses no-DP trajectories as a proxy for the DP ones.
 4. **Execution: W3 v1 lost cells to out-of-memory; completed as rerun 1
    (2026-12-08/09, before any W3 or W2 result was analysed).**
@@ -380,6 +461,29 @@ What happens instead:
      `20261209T_w3_adapter_seed_v1_rerun1c`, with the session holding the
      machine awake. The spec's header comment still shows `--num-cpus 2`
      and the `rerun1` run id; this note supersedes it.
+   - *Attempt 4, one Ray start-up failure (measured).* At 06:39 UTC the
+     first attempt of `dynamic … energy as109`/`s2041` failed before any
+     client ran. Ray's `runtime_env_agent` could not bind its local port
+     (`OSError` WinError 10048, address already in use), and the raylet
+     fate-shares with it. No power events were logged in the preceding 3
+     hours, and committed memory was about 39 GB. The engine's retry
+     (`…_retry1`) started 20 s later on a fresh Ray session. The failed
+     directory is kept unchanged and is not used.
+   - *CPU contention during attempt 4 (reported by the Novelty session,
+     recorded 2026-12-09).*
+     - Novelty's v1 synthetic check (`n1_rank_noise_synthetic.py`) ran from
+       2026-12-09 03:40 to 03:55 UTC as 6 single-thread numpy workers on the
+       shared venv's Python (nothing was installed). It overlapped rerun1c.
+     - Novelty reports checking that `cells.csv` has no failed or timeout
+       rows, that cell starts stayed about 8 min apart, and that the earlier
+       W3 failures predate its run. This session has not independently
+       timed that window.
+     - Accuracy fields are unaffected: client computation does not depend on
+       wall-clock time beyond the arrival-order rounding already described.
+     - Wall-clock fields of rerun1c cells (for example `noise_seconds` and
+       round durations) may be inflated. They are not used for any cost or
+       timing claim. Rerun timing is in any case not comparable with v1's,
+       because the actor count changed (20 → 5).
 
 ## Revision history
 

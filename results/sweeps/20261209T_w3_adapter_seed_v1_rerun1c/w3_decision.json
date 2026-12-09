@@ -1,0 +1,106 @@
+{
+  "rule": "w3",
+  "status": "ran",
+  "primary_variant": "ffa_lora_r8",
+  "outcome": "detectable",
+  "ffa_r8_minus_head_only_pp": 1.9999994834264119,
+  "secondary_detectable_holm": {
+    "dynamic_ffa_lora_r8": true,
+    "ffa_lora_r2": true
+  },
+  "variants": {
+    "dynamic_ffa_lora_r8": {
+      "levels": {
+        "adapter_seeds": 10,
+        "run_seeds": 3
+      },
+      "df": [
+        9,
+        2,
+        18
+      ],
+      "ms": {
+        "a": 1.246305004467451,
+        "d": 1.4483743988300546,
+        "e": 0.16106989578651215
+      },
+      "sigma2_estimates_truncated": {
+        "a": 0.3617450362269796,
+        "d": 0.12873045030435423,
+        "e": 0.16106989578651215
+      },
+      "f_a": 7.737665678503627,
+      "p_a": 0.00012919271467446732,
+      "theta_a_90ci": [
+        0.7167182430985245,
+        7.301170003952543
+      ],
+      "sd_a_upper_pp_conservative_90": 1.5013997943670019,
+      "grand_mean": 75.09866654872894,
+      "p_a_holm": 0.00025838542934893463
+    },
+    "ffa_lora_r2": {
+      "levels": {
+        "adapter_seeds": 10,
+        "run_seeds": 3
+      },
+      "df": [
+        9,
+        2,
+        18
+      ],
+      "ms": {
+        "a": 1761.5912003750045,
+        "d": 140.0229660927909,
+        "e": 418.8947909462341
+      },
+      "sigma2_estimates_truncated": {
+        "a": 447.5654698095902,
+        "d": 0.0,
+        "e": 418.8947909462341
+      },
+      "f_a": 4.205330881283525,
+      "p_a": 0.004620085359553026,
+      "theta_a_90ci": [
+        0.23735742855589134,
+        3.8159300209550975
+      ],
+      "sd_a_upper_pp_conservative_90": 55.35356717437374,
+      "grand_mean": 57.56666675209999,
+      "p_a_holm": 0.004620085359553026
+    },
+    "ffa_lora_r8": {
+      "levels": {
+        "adapter_seeds": 10,
+        "run_seeds": 3
+      },
+      "df": [
+        9,
+        2,
+        18
+      ],
+      "ms": {
+        "a": 0.7142514848790752,
+        "d": 1.2372183959890037,
+        "e": 0.07897590463201709
+      },
+      "sigma2_estimates_truncated": {
+        "a": 0.21175852674901938,
+        "d": 0.11582424913569866,
+        "e": 0.07897590463201709
+      },
+      "f_a": 9.043916473094951,
+      "p_a": 4.5623777521638104e-05,
+      "theta_a_90ci": [
+        0.8939849748321761,
+        8.590005224417686
+      ],
+      "sd_a_upper_pp_conservative_90": 1.1403468083303347,
+      "grand_mean": 76.28666698932648,
+      "p_a_holm": 0.0001368713325649143
+    }
+  },
+  "code_sha256": "7bea4dcac0fd0ce555ca38c68173003299704268dbacb3ff9aef9251e281da98",
+  "source": "results\\sweeps\\20261209T_w3_adapter_seed_v1_rerun1c",
+  "script_sha256": "bd64898f794ab4a2cf814197225e36dcc0b6858256810ebcdf721df213a584b2"
+}

@@ -1,0 +1,23 @@
+{
+  "rule": "gate",
+  "status": "pass",
+  "checks": {
+    "adapter_sq_share_in_band": true,
+    "clipping_binds": true,
+    "b_beats_head_only": true
+  },
+  "mean_adapter_sq_share": 0.6174120718978409,
+  "mean_fraction_clients_over_clip": 1.0,
+  "ffa_r8_minus_head_only_pp": 1.9999994834264119,
+  "code_sha256": "7bea4dcac0fd0ce555ca38c68173003299704268dbacb3ff9aef9251e281da98",
+  "thresholds": {
+    "share_band": [
+      0.05,
+      0.95
+    ],
+    "min_binding_fraction": 0.5,
+    "min_b_gain_pp": 1.0
+  },
+  "source": "results\\sweeps\\20261209T_w3_adapter_seed_v1_rerun1c",
+  "script_sha256": "bd64898f794ab4a2cf814197225e36dcc0b6858256810ebcdf721df213a584b2"
+}

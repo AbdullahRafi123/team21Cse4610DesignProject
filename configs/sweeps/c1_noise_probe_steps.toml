@@ -1,0 +1,61 @@
+# Approved by the user on 2026-12-09 (all 12 runs); runs after W3, c1_noise_probe_v1 and _ext_v1.
+# C1 noise probe, matched-local-steps arms (EXPLORATORY). Protocol:
+# docs/protocols/2026-12_c1_dp_aware_rank.md, "C1 noise probe", "Transfer".
+# Same regime, seeds and noise levels as c1_noise_probe_v1 + _ext_v1, except
+# max-records-per-client = 45 (v3's records per client at N ~ 1000), at 3 local epochs
+# (6 optimizer steps per round) and at 1 local epoch (2 steps), instead of 96 steps.
+# The first-order momentum pull-back factor c_E goes ~870 -> ~17.8 -> ~2.9 [derived].
+# It tests whether the probe's verdict changes with the local step count before v3
+# relies on it; the 3- vs 1-epoch pair varies steps at a fixed shard size.
+# Noise levels only, not privacy. 12 runs. Read each epoch count on its own, then the trend:
+#   python scripts/c1_noise_probe_analysis.py results/sweeps/<id>T_c1_noise_probe_steps_v1 \
+#       --local-epochs 3 --out <sweep dir>/c1_noise_probe_e3.json        (likewise --local-epochs 1)
+#   python scripts/c1_noise_probe_analysis.py --trend <probe json> <e3 json> <e1 json>
+#
+#   OMP_NUM_THREADS=1 python scripts/run_sweep.py --spec configs/sweeps/c1_noise_probe_steps.toml \
+#       --sweep-run-id <UTC-date>T_c1_noise_probe_steps_v1 --backend simulation --device cpu --num-cpus 4
+
+[sweep]
+id = "c1_noise_probe_steps_v1"
+protocol = "docs/protocols/2026-12_c1_dp_aware_rank.md"
+description = """Exploratory: the C1 noise probe at 45 records per client, at 3 local \
+epochs (6 steps per round) and 1 local epoch (2 steps); FFA r8 at SMPC eps 1e4, 1e3 \
+and 1e9 (clip-only), 2 seeds."""
+rounds = 32
+retries = 1
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+lora-rank = 8
+lora-alpha = 16.0
+rank-init = 2
+rank-step = 2
+rank-min = 1
+rank-warmup-rounds = 3
+rank-update-interval = 2
+rank-noise-z = 2.0
+num-clients = 10
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 45
+local-learning-rate = 0.05
+local-epochs = 3
+client-update-clip = 1.0
+method = "smpc_dp"
+
+[[stage]]
+name = "steps"
+seeds = [2070, 2071]
+variants = [
+  { adapter-method = "ffa_lora", epsilon = 10000.0 },
+  { adapter-method = "ffa_lora", epsilon = 1000.0 },
+  { adapter-method = "ffa_lora", epsilon = 1000000000.0 },
+  { adapter-method = "ffa_lora", local-epochs = 1, epsilon = 10000.0 },
+  { adapter-method = "ffa_lora", local-epochs = 1, epsilon = 1000.0 },
+  { adapter-method = "ffa_lora", local-epochs = 1, epsilon = 1000000000.0 },
+]

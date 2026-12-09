@@ -1,0 +1,10 @@
+{
+  "measure": {
+    "stage": "measure",
+    "status": "ran"
+  },
+  "anchor": {
+    "stage": "anchor",
+    "status": "ran"
+  }
+}
