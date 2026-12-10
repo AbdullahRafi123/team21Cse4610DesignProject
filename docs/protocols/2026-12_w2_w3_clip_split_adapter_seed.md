@@ -146,6 +146,14 @@ validated guarantee (RESEARCH_STANDARDS). The tests
 `test_group_bounds_preserve_the_joint_sensitivity` and
 `test_head_adapter_clipping_respects_every_bound` check the bound.
 
+**Prior art (added 2026-12-10).** This construction is not new. It is
+the α-split of Luque, López & Sant, "Component-Aware Differential Privacy
+for Federated Multilingual Speech-LLMs", arXiv 2609.11762 (SLT 2026),
+applied there to encoder vs decoder LoRA rather than head vs adapter
+[lit; abstract page read in full and the HTML to about 40k of 64k
+characters by the QA and Novelty sessions, 2026-12-10; re-read before
+citing]. W2 is dropped, so no claim rests on it.
+
 **Gate (fixed now; `scripts/w2w3_decisions.py gate` on the finished W3
 sweep).** The script requires the W3 manifest to be `finished` and all cells
 to share one `code_sha256`. It writes `w2_gate.json` into the W3 sweep

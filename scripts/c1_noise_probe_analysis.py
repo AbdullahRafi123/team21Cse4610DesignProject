@@ -50,6 +50,15 @@ reported so the transfer of the verdict to another regime can be judged.
 The verdict holds for this regime only (N = 10, 1,024 records per client); it
 must be re-checked in v3's clip-only pilot before use there. Writes
 ``c1_noise_probe.json`` into the first sweep directory. Exit 0, or 2 if incomplete.
+
+Which B is read (correction, 2026-12-09). ``b_eps`` and ``b_clip`` must be the
+round-T global B, because ``N_eps`` sums the noise over all T rounds. The
+default ``--b-source round_t`` reads ``checkpoints/fedavg_server_checkpoint.pt``
+and checks that its ``round`` equals ``num_server_rounds``. The reports written
+before this correction read ``final_model.pt``, which the server writes from the
+*validation-selected* checkpoint (``server_app.py``), so they paired B from
+different rounds against T rounds of noise. ``--b-source final_model``
+reproduces those reports and is kept only for that purpose.
 """
 from __future__ import annotations
 
@@ -147,13 +156,50 @@ def local_steps(run_dir: Path) -> dict[str, Any]:
             "pullback_factor": [pullback_factor(e, momentum) for e in steps]}
 
 
-def final_b(run_dir: Path) -> dict[str, Any]:
+B_SOURCES = ("round_t", "final_model")
+B_SOURCE = "round_t"   # set by --b-source; see the module docstring
+
+
+def _final_model_b(run_dir: Path) -> dict[str, Any]:
+    """B from ``final_model.pt``: the validation-selected model, not round T."""
     import torch
 
     state = torch.load(run_dir / "checkpoints" / "final_model.pt", map_location="cpu",
                        weights_only=False)
     return {name.removesuffix(".lora_B"): tensor.reshape(tensor.shape[0], -1).double()
             for name, tensor in state.items() if name.endswith("lora_B")}
+
+
+def _round_t_b(run_dir: Path) -> dict[str, Any]:
+    """Round-T global B from the server checkpoint, in the codec's global order.
+
+    For ``ffa_lora`` the global arrays are the head parameters followed by each
+    adapter's ``lora_B`` in ``lora_modules`` order (``adapters/codec.py``), the
+    same order as the ``lora_B`` keys of the model state dict.
+    """
+    import torch
+
+    cfg = json.loads((run_dir / "run_config.json").read_text(encoding="utf-8"))
+    if cfg.get("adapter_method") != "ffa_lora":
+        raise Incomplete(f"round-T B read is defined for ffa_lora only: {run_dir}")
+    checkpoint = torch.load(run_dir / "checkpoints" / "fedavg_server_checkpoint.pt",
+                            map_location="cpu", weights_only=False)
+    if int(checkpoint["round"]) != int(cfg["num_server_rounds"]):
+        raise Incomplete(f"server checkpoint is round {checkpoint['round']}, "
+                         f"not {cfg['num_server_rounds']}: {run_dir}")
+    names = list(_final_model_b(run_dir))   # layer names, in state-dict order
+    arrays = list(checkpoint["parameters"])[-len(names):]
+    result = {}
+    for name, tensor in zip(names, arrays, strict=True):
+        if tensor.ndim != 4 or tuple(tensor.shape[2:]) != (1, 1):
+            raise Incomplete(f"unexpected B array shape {tuple(tensor.shape)} in {run_dir}")
+        result[name] = tensor.reshape(tensor.shape[0], -1).double()
+    return result
+
+
+def final_b(run_dir: Path) -> dict[str, Any]:
+    """The B matrices the reading uses (``B_SOURCE``)."""
+    return _round_t_b(run_dir) if B_SOURCE == "round_t" else _final_model_b(run_dir)
 
 
 def _run_epochs(run_dir: Path) -> int:
@@ -296,7 +342,12 @@ def main() -> int:
                         help="report path (default: <probe_dir>/c1_noise_probe.json)")
     parser.add_argument("--trend", type=Path, nargs="+", metavar="REPORT",
                         help="apply the fixed trend read to two or more reports")
+    parser.add_argument("--b-source", choices=B_SOURCES, default="round_t",
+                        help="round_t (default; correct) or final_model (reproduces the "
+                             "pre-correction reports only)")
     args = parser.parse_args()
+    global B_SOURCE
+    B_SOURCE = args.b_source
     if args.trend:
         try:
             result = trend(args.trend)
@@ -318,6 +369,7 @@ def main() -> int:
         print(json.dumps({"rule": "c1_noise_probe", "status": "incomplete", "reason": str(error)}))
         return 2
     report["sources"] = [str(path) for path in (args.probe_dir, *args.extra_dirs)]
+    report["b_source"] = B_SOURCE
     report["script_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     text = json.dumps(report, indent=2, default=str)
     print(json.dumps({k: report[k] for k in ("rule", "reading", "local_steps")} | {

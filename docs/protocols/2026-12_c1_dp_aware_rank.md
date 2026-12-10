@@ -464,7 +464,10 @@ required above.
   `privacy.aggregate_noise_variance`].
 - In v1's best cell (no DP, seed 2029, 16 rounds), the five layers' largest
   final `B` column energies were 12.7, 4.9, 30.0, 20.4 and 6.2 [measured,
-  `final_model.pt`].
+  `final_model.pt`]. *(2026-12-09: `final_model.pt` is the
+  validation-selected model, not necessarily round 16. These energies are
+  from that run's selected round. They were used only to design v2, which
+  was never run.)*
 - So the ladder should run from "`B` well above noise" to about the boundary,
   where 2 of 5 layers stay above.
 
@@ -528,6 +531,11 @@ required above.
   `checkpoints/final_model.pt`. Checkpoints are Git-ignored, so keep them
   locally until the analysis is done. `c1v2_informative.json`, which
   `summary` requires, keeps every per-layer energy and threshold.
+  *(2026-12-09: `final_model.pt` is the validation-selected model, while
+  the threshold sums noise over all rounds. If v2 is ever revived,
+  `scripts/c1v2_decisions.py informative` must first read the round-T
+  server checkpoint, as the corrected noise-probe script does. v2 has
+  produced no outputs.)*
 
 **Pre-registered interpretation.**
 
@@ -603,7 +611,10 @@ All ε here are noise levels, not privacy.
 **Measurement (fixed now; [`scripts/c1_noise_probe_analysis.py`](../../scripts/c1_noise_probe_analysis.py)).**
 - Static FFA-LoRA logs no per-round `B`, so the probe uses final `B`, from
   `checkpoints/final_model.pt`, at round 32. Keep these checkpoints until the
-  analysis is done.
+  analysis is done. *(Corrected 2026-12-09: `final_model.pt` is the
+  validation-selected model, not round 32. The round-32 `B` is in
+  `fedavg_server_checkpoint.pt`. See the correction note after the
+  matched-step result.)*
 - For each noise level ε ∈ {1e4, 1e3}, seed, layer (5) and column (8),
   with `N_ε = C_out · Σ_r σ²_r`, where `σ²_r` comes from
   `privacy.aggregate_noise_variance` for the active-client count of each
@@ -715,6 +726,9 @@ All ε here are noise levels, not privacy.
   (`--num-cpus 4`, `OMP_NUM_THREADS=1`) and run sequentially.
 
 **Result (2026-12-09; EXPLORATORY, 2 seeds; not yet audited).**
+*Its `R` values are superseded by the "Correction (2026-12-09, integrity
+audit)" note after the matched-step result. They read the
+validation-selected checkpoint, not round 32. Kept as recorded.*
 Sweeps `20261209T_c1_noise_probe_v1` and `20261209T_c1_noise_probe_ext_v1`,
 all 8 runs completed, one code fingerprint (`7bea4dca…`). Output:
 `results/sweeps/20261209T_c1_noise_probe_v1/c1_noise_probe.json` (script
@@ -779,7 +793,9 @@ SHA-256 `b03f440a…`).
   client-level FedSVD at the same tuning budget.
 
 **Matched-step result (2026-12-09; EXPLORATORY, 2 seeds; not yet
-audited).** Sweep `20261209T_c1_noise_probe_steps_v1`, 12/12 runs
+audited).** *Its `R` readings, trend and carry-over conclusions are
+superseded by the correction note below. The accuracy figures stand.
+Kept as recorded.* Sweep `20261209T_c1_noise_probe_steps_v1`, 12/12 runs
 completed, same code fingerprint (`7bea4dca…`). Reports
 `c1_noise_probe_e3.json`, `c1_noise_probe_e1.json` and
 `c1_noise_probe_trend.json` in that sweep directory (script `b03f440a…`).
@@ -850,6 +866,70 @@ No column is in the contracted class in any arm.
   of `R` would therefore move allocated and trainable rank differently,
   and would not by itself recover the debiased arm's accuracy gap.
 
+**Correction (2026-12-09, integrity audit): the `R` readings above used the
+wrong checkpoint.** The reports and text above are kept as recorded. This
+note supersedes their `R`-based readings.
+- **Cause [verified in code].** The script read `B` from
+  `checkpoints/final_model.pt`. At the last round, `server_app.py` loads
+  `best_validation_checkpoint.pt` and saves *that* model as
+  `final_model.pt`. So `b_ε` and `b_clip` came from each run's
+  validation-selected round (15–32), not round 32.
+- They were divided by noise summed over all 32 rounds, and `b_ε` and
+  `b_clip` could come from different rounds. The integrity auditor found
+  this by comparing checkpoint bytes.
+- **Fix.** `scripts/c1_noise_probe_analysis.py` now reads the round-T
+  global `B` from `fedavg_server_checkpoint.pt` by default
+  (`--b-source round_t`), and checks that its `round` is 32.
+  - `--b-source final_model` reproduces the original reports. This was
+    checked: the probe and E = 6 level tables match exactly.
+  - The round-T mapping was checked on the three FFA runs whose selected
+    round was 32: there, both reads give identical `B`.
+- **Corrected reports** (script SHA-256 `92f039ce…`; same runs; nothing
+  rerun):
+  - `20261209T_c1_noise_probe_v1/c1_noise_probe_roundT.json`;
+  - in `20261209T_c1_noise_probe_steps_v1/`: `c1_noise_probe_e3_roundT.json`,
+    `c1_noise_probe_e1_roundT.json` and `c1_noise_probe_trend_roundT.json`.
+
+| arm | reading | ε = 1e4 median `R` / `R_vec` | ε = 1e3 median `R` / `R_vec` | columns linear at 1e4 / 1e3 |
+| --- | --- | --- | --- | --- |
+| probe, 1,024 records, E = 96 | `linear_adequate` | 0.95 / 0.97 | 0.96 / 0.97 | 0.95 / 0.99 |
+| 45 records, E = 6 | `linear_adequate` | 1.00 / 0.99 | 0.99 / 0.99 | 1.00 / 1.00 |
+| 45 records, E = 2 | `linear_adequate` | 1.00 / 0.99 | 0.99 / 0.99 | 1.00 / 1.00 |
+
+- Every per-seed median is between 0.95 and 1.01. No column contracted.
+  The trend label is `mixed`, which carries no information when every
+  point is about 1.
+- **What this withdraws:**
+  - "partial contraction" at 45 records;
+  - the 1.3–1.7× and 1.0–1.15× overstatement factors;
+  - the 7–16% overstatement in the probe regime;
+  - "c_E does not order the results" and the data-regime interpretation
+    of `R`;
+  - the "what carries to v3: unresolved" deviation.
+- **Corrected reading [measured, N = 10, 2 seeds, noise levels that are not
+  privacy].** In all three regimes, the summed-variance (random-walk) model
+  matches the net excess energy in `B` after 32 rounds to within about 5%.
+  - The coded `debiased` noise model needs no factor in any regime
+    measured.
+  - **No noise-memory change to `src/`.**
+  - v3 gate (c) still re-measures `R` at v3's own N, now with the corrected
+    read.
+- **What stands.** These are accuracy-based and read from
+  `final_metrics.json` and `history.csv`:
+  - the noise costs (0.11–0.73 pp at 1,024 records; 1.7–5.2 pp at 45);
+  - the debiased arm's accuracy gap, and its attribution to the freeze
+    test.
+
+  QA's offline replay of the freeze decisions used the R scale, so its
+  "0.93 or 0.87" rescaling is moot. Its conclusion, that the noise model
+  does not explain the gap, is unchanged.
+- **Status.** This correction was accepted by the integrity audit
+  (2026-12-09). Downstream notes that
+  cite the withdrawn factors must be updated, including the Novelty ledger
+  §3g items 1, 2 and 9 (another worktree; the Novelty session reports
+  them corrected, 2026-12-09). Gate (i) needs no change: its figures are
+  accuracy-based.
+
 ### C1 v3 — N ≈ 1000 (DRAFT, 2026-12-09; audited once (BLOCK, fixed); not approved, not launched)
 
 **Framing.**
@@ -904,7 +984,9 @@ LightDP's noise is about 2.4× higher when one client straggles
 matching column (see gate (h)).
 
 For comparison, v1's **unclipped** no-DP final column energies were 5–30, at
-16 rounds and from one seed (2029). The clipped energies at N = 1000 are
+16 rounds and from one seed (2029). They were read from the
+validation-selected round, not necessarily round 16 (see the correction
+note). The clipped energies at N = 1000 are
 unknown, which is why gate (c) exists.
 
 **Arms.**
@@ -915,7 +997,9 @@ unknown, which is why gate (c) exists.
 - Dynamic FFA-LoRA with `debiased` (as coded: summed-variance noise
   model). **The N2 method arm is on hold**
   until the noise probe answers linear vs stationary accumulation (see the
-  N1 note below).
+  N1 note below). *(Answered 2026-12-09 by the corrected probe: linear,
+  R ≈ 0.95–1.00 in every regime measured; see the correction note. The
+  hold now rests on the basis question and on gates (c) and (i).)*
 - **DyLoRA-style random rank**, a **ScreeNOT / random-matrix hard
   threshold** on the aggregated `B`, and a **per-round random-matrix
   denoiser** on the aggregated `B`. None is implemented yet. Each needs a
@@ -1007,6 +1091,10 @@ re-read by this session).**
   concentrated, so a cut in the SVD basis is plausible here.
 - These are unclipped no-DP weights. The v3 clip-only pilot (gate (c))
   must re-measure the spectra with clipping on.
+- QA reports (2026-12-09) that this check also read `final_model.pt`, the
+  validation-selected round, not the last round. The concentration
+  finding is descriptive and probably insensitive to the round, but it
+  was not re-checked. Gate (c) reads round T.
 
 - **Prior art.** This is the Novelty session's reading, relayed by QA on
   2026-12-09: roughly the first 40k characters of each paper verbatim, the
@@ -1210,3 +1298,10 @@ Constraints on any future spec:
 - C2, selective rank recycling: parked until it is repositioned against
   FedSVD-style re-factorization.
 - C4, a leakage audit of `B`-only updates, without the secret-`A` arm.
+  Drafted 2026-12-09 at the user's request:
+  [2026-12_c4_b_only_leakage_audit.md](2026-12_c4_b_only_leakage_audit.md).
+- N1, the rank–noise crossover law. Drafted 2026-12-09 at the user's
+  request:
+  [2026-12_n1_rank_noise_crossover.md](2026-12_n1_rank_noise_crossover.md).
+  If approved, its fixed-rank grid replaces the "best fixed r screen"
+  above. Its predictor stage is a superset of gate (c).
