@@ -1,0 +1,76 @@
+# N1 / C1 v3 gate (f): regime tuning at about 45 (N = 1000) and 150 (N = 300) records
+# per client. TUNING RECORDS, not results.
+# Protocol: docs/protocols/2026-12_n1_rank_noise_crossover.md, "Gate (f) rule".
+# Approved by the user on 2026-12-11 (48 runs), to start after the gate (d) pilot.
+#
+# FFA r = 8 (alpha 16), SMPC-DP at eps = 4, joint clip, T = 32, simulated stragglers.
+# Grid: lr {0.05, 0.1} x local epochs {1, 3} x clip {0.5, 1, 2} = 12 configurations,
+# per regime, on tuning seeds 3101 / 3102 with adapter seeds 4101 / 4102 (one stage per
+# (regime, seed) so each seed keeps its own adapter seed). 4 stages x 12 = 48 runs.
+# Selection (scripts, after the sweep): exclude configurations with any diverged run,
+# then the highest mean selected_validation_accuracy; ties -> smaller C, fewer epochs,
+# lower lr. Test accuracy is not used. The sweep engine selects nothing itself.
+#
+#   OMP_NUM_THREADS=1 python scripts/run_sweep.py --spec configs/sweeps/n1_gate_f_tuning.toml \
+#       --sweep-run-id <UTC-date>T_n1_gate_f_tuning_v1 --backend simulation --device cpu --num-cpus 4
+
+[sweep]
+id = "n1_gate_f_tuning_v1"
+protocol = "docs/protocols/2026-12_n1_rank_noise_crossover.md"
+description = """Gate (f) tuning for N1: lr x local epochs x clip at N = 1000 and N = 300, \
+FFA r8, SMPC-DP eps 4, 2 tuning seeds. Tuning records, not results."""
+rounds = 32
+retries = 1
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+adapter-method = "ffa_lora"
+lora-rank = 8
+lora-alpha = 16.0
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 0
+clip-groups = "joint"
+method = "smpc_dp"
+epsilon = 4.0
+
+[[stage]]
+name = "tune_n1000_s3101"
+seeds = [3101]
+variants = [{ num-clients = 1000, adapter-seed = 4101 }]
+[stage.grid]
+local-learning-rate = [0.05, 0.1]
+local-epochs = [1, 3]
+client-update-clip = [0.5, 1.0, 2.0]
+
+[[stage]]
+name = "tune_n1000_s3102"
+seeds = [3102]
+variants = [{ num-clients = 1000, adapter-seed = 4102 }]
+[stage.grid]
+local-learning-rate = [0.05, 0.1]
+local-epochs = [1, 3]
+client-update-clip = [0.5, 1.0, 2.0]
+
+[[stage]]
+name = "tune_n300_s3101"
+seeds = [3101]
+variants = [{ num-clients = 300, adapter-seed = 4101 }]
+[stage.grid]
+local-learning-rate = [0.05, 0.1]
+local-epochs = [1, 3]
+client-update-clip = [0.5, 1.0, 2.0]
+
+[[stage]]
+name = "tune_n300_s3102"
+seeds = [3102]
+variants = [{ num-clients = 300, adapter-seed = 4102 }]
+[stage.grid]
+local-learning-rate = [0.05, 0.1]
+local-epochs = [1, 3]
+client-update-clip = [0.5, 1.0, 2.0]

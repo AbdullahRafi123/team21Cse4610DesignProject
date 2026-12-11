@@ -42,6 +42,13 @@ shared rather than duplicated.
     arXiv 2305.15759, record-level, diffusion) [lit, snippet only]. No paper
     found so far derives when a higher rank helps under client-level DP
     [lit search, two passes, Novelty ledger §3g item 8].
+  - "DP erodes the rank gain" is already observed empirically:
+    Yan et al., iP-FedLoRA, KDD 2026, doi 10.1145/3770855.3817914 [lit; read in full by the Novelty session, 2026-12-10; re-read before citing]. In their Table 1 (RoBERTa-base on QNLI, ranks 1/16/64,
+    ε = 8/4/2) the drop from DP grows with rank, and at ε = 2 the three
+    ranks are within 0.3 points. N1 does not claim to be first to observe
+    it. What N1 adds is a predictive law (q_j and the crossover r̂), the
+    noise-accumulation model, seeds and intervals, and the frozen-`A` plus
+    head setting; none of these is in that paper.
   - Yu et al. 2022 (arXiv 2110.06500, §4.3) leave open why the size of the
     DP noise barely affects fine-tuning. They report no rank ablation under
     DP [lit, read by Novelty].
@@ -138,6 +145,9 @@ shared rather than duplicated.
         the share does not differ between clipped and unclipped clients
         within a round [inferred]. Per-client export would remove it. It
         would need a src change and is not proposed here.
+      - a_t is the round mean of client norms, so a_t² is not the mean of
+        ‖B‖² over clients. β_t is unbiased only if the dispersion of client
+        norms does not depend on r [derived, QA, 2026-12-11].
     - The observed slope is computed per predictor seed: the
       least-squares slope of log S̃_seed(r) on log r, where S̃_seed(r) is
       the median of S_j(r) over all columns of all five layers of that
@@ -258,7 +268,10 @@ shared rather than duplicated.
   artefacts, never in-run telemetry of evaluation runs.
 - **Model and data assets.** torchvision ResNet-18 ImageNet weights;
   CIFAR-10 (Krizhevsky 2009). Cite both as in RESEARCH_STANDARDS §4.
-- **Split and selection rule.** 10% validation holdout per client. The
+- **Split and selection rule.** A central, class-stratified 10% holdout
+  of the CIFAR-10 training set, drawn before the partition into clients
+  (`data.py`, `_train_validation_indices`; corrected 2026-12-10 from "per
+  client"). The server holds it, and no client's records are in it. The
   checkpoint is selected by `selected_validation_accuracy`, and the test
   split is evaluated once, on that checkpoint.
 
@@ -399,6 +412,13 @@ needs the user's separate go-ahead.
     abstract page read in full and the HTML to about 40k of 64k
     characters by QA and Novelty, 2026-12-10; re-read before citing].
     The construction is theirs, not N1's.
+  - A second prior split clip: the "matrix-wise DP" of Yan et al., iP-FedLoRA, KDD 2026, doi 10.1145/3770855.3817914 [lit; read in full by the Novelty session, 2026-12-10; re-read before citing] gives each
+    LoRA matrix (`A` and `B` separately) its own clip threshold, set
+    adaptively from the momentum of past noisy updates, with noise
+    proportional to the threshold. Neither paper studies how rank changes
+    the value of the split.
+  - The fixed f = 0.99 arm tests the mechanism. It is not a proposed
+    method, which is why it is not adaptive.
   - Why f = 0.99: at 45 records, pre-clip `B` falls from about 1.87 at
     round 1 to 0.07 at round 32, and the early rounds dominate S_j
     [measured, QA, round means, seed 2070]. A `B` bound of 0.10·C_f sits
@@ -555,6 +575,14 @@ needs the user's separate go-ahead.
   - Every failure is listed in the results.
   - A run that diverges (NaN validation loss) completes, so it is kept. It
     scores the accuracy it reached and is not excluded.
+  - **Diverged predictor runs (fixed now; QA, 2026-12-11).** A predictor
+    run whose round-T `B`, telemetry or noise sum is non-finite stops the
+    predictor script with "incomplete", naming the run. Its predictor seed
+    is then replaced in that regime: a new (seed, adapter-seed) pair, run
+    for every predictor arm of that regime that used the old pair (so the
+    arms stay paired), recorded as a deviation. These reruns need the
+    user's approval. If a replacement pair also diverges, the regime is
+    blocked: it gets no r̂ and no evaluation runs, and this is reported.
   - **Missing evaluation cells (fixed now).**
     - If a run still fails after its retries, its (seed, adapter-seed)
       pair is dropped from every cell and rank, so the joint bootstrap
@@ -644,6 +672,9 @@ its SHA-256 recorded before the evaluation sweep). It reads only
       no head/adapter split.
     - Its α-split is the same construction as this repository's
       `head_adapter` clip groups.
+    - Yan et al., iP-FedLoRA, KDD 2026, doi 10.1145/3770855.3817914 [lit; read in full by the Novelty session, 2026-12-10; re-read before citing] is a second prior split clip (adaptive per-matrix thresholds)
+      and prior empirical evidence that DP erodes the gain from rank. It
+      has no per-column analysis and no predictive rule.
   - So the novelty, if any, is narrower still: the rank axis only. Does
     the choice between a joint and a split clip change how a higher rank
     pays under DP, through the per-column slope? (Clip route −β·share_B
@@ -683,7 +714,9 @@ its SHA-256 recorded before the evaluation sweep). It reads only
   superset of it.
 - The noise-probe script reads the round-T server checkpoint, not
   `final_model.pt`. Done 2026-12-09 (`--b-source round_t`, the default).
-  The focused tests are still to be written.
+  Focused tests written 2026-12-10 (`tests/test_c1_noise_probe_analysis.py`:
+  checkpoint B in layer order, round assertion, ffa_lora-only, B shape,
+  `--b-source` dispatch, summed σ²); they pass.
 - **Predictor script.** `scripts/n1_predictor.py` is written, with focused
   tests, and its SHA-256 is recorded before the predictor sweep. It:
   - reads round-T `B` for every predictor arm, from
@@ -704,9 +737,187 @@ its SHA-256 recorded before the evaluation sweep). It reads only
   boundaries.
 - QA checks the rule, the threshold and the verdict rules. The integrity
   auditor reviews this protocol (APPROVE/BLOCK).
+
+**Gate status (2026-12-10).** The user approved the predictor stage
+(72 runs; relayed by QA). It cannot launch until the gates above pass.
+- Done, no runs needed:
+  - (b) at C = 1: `scripts/n1_accountant_table.py` →
+    `results/n1/accountant_table_clip1p0.json` [derived]. It covers SMPC at
+    ε ∈ {1, 2, 4, 8, 16}, N ∈ {300, 1000}, m ∈ {N, N − 1}. The ε = 4 and 8
+    rows reproduce the C1 v3 table. Under the split clip (f = 0.99) the
+    bounds are 0.995 (head) and 0.10 (`B`), the joint bound is 1, and the
+    sensitivity is 2, so the ε = 4 entry is the joint-clip entry (the
+    server calibrates to 2C whatever the clip groups). Recompute with
+    `--clip C_f` if gate (f) picks C ≠ 1, and add extension cells when
+    proposed.
+  - Probe-script tests (above).
+  - `scripts/n1_predictor.py` with `tests/test_n1_predictor.py`, and
+    `scripts/n1_crossover_analysis.py` with
+    `tests/test_n1_crossover_analysis.py`, written 2026-12-10. The tests
+    use synthetic inputs, hit each verdict boundary, and include one
+    end-to-end predictor sweep with closed-form R, Q, r̂, β and slopes.
+    They pass. The SHA-256 values are recorded after QA's review, before
+    the predictor sweep.
+  - (b) also at C ∈ {0.5, 2} for gate (f)'s grid
+    (`results/n1/accountant_table_clip0p5.json`, `..._clip2p0.json`);
+    σ² scales exactly with C².
+  - (e), reviewed below; it still needs a check by QA or the integrity
+    auditor, because Main is not independent of the code.
+- (h) decided by the user, 2026-12-11 (below).
+- The user approved the gate (d) cost pilot (1 run) and the gate (f)
+  tuning grid (48 runs) on 2026-12-11, the grid to start after the pilot
+  unless the pilot shows it is infeasible.
+- Open: v3 gates (d) cost pilot and (f) regime tuning (runs); QA's
+  check of the two scripts and the (e) review; each run needs the user's
+  go-ahead.
+
+**Accounting review, v3 gate (e) (2026-12-10) [derived, Main; to be
+checked by QA or the integrity auditor].** Scope: `smpc_dp`, the only
+mechanism N1 uses (`privacy.py`, `server_app.py`, `training.py`).
+- Conversion. `rho_from_eps` inverts ε = ρ + 2√(ρ·ln(1/δ)), the zCDP to
+  (ε, δ) bound of Bun & Steinke 2016, Prop. 1.3 [lit, verify]: with
+  x = √ρ, x² + 2x√L − ε = 0 gives x = √(L + ε) − √L. Correct.
+- Composition. ρ per round = ρ_total / T, by adaptive zCDP composition
+  over the T = 32 noisy releases. One release per round; checkpoint
+  selection and the final model are post-processing.
+- Per-round mechanism. Each client clips its joint delta to C, then adds
+  N(0, base / h_min) per coordinate, with base = (2C)² / (2ρ) and
+  h_min = N − Cmax − Smax (clip before noise, `protect_client_update`).
+  With at most Cmax colluders (whose noise the adversary subtracts) and at
+  most Smax stragglers (whose noise is missing), at least h_min honest
+  shares stay in the sum, so its noise variance is at least base. The
+  Gaussian mechanism then gives ρ = Δ² / (2·base) per round for
+  sensitivity Δ = 2C. Correct.
+- Sensitivity 2C. Replace-one adjacency on the clipped sum (one client's
+  update swapped for another, each of norm ≤ C). Under add/remove
+  adjacency it would be C, so 2C is conservative. The split clip keeps the
+  joint bound (squared group bounds sum to C²). The server divides by m,
+  which is data-independent; the straggler schedule is seeded and
+  data-independent.
+- δ = 1e-5 is below 1/N at both N.
+- `calibrate`'s u, k and its internal check concern LightDP only; for
+  `smpc_dp` only `normal_var` = base is used.
+- The validation holdout is server-side data, not client data, so
+  selection by validation accuracy is post-processing.
+- **Boundaries of the statement (not errors in the calibration).**
+  - The noise is pseudo-random from `stable_seed(seed + 33, …)`, and the
+    seed is in `run_config.json`. A seed-aware party can regenerate and
+    subtract it. So ε describes the modelled mechanism, not this
+    implementation, consistent with SMPC being idealized.
+  - Plaintext telemetry (pre-clip norms, clip flags) is outside the claim.
+  - Float32 Gaussian sampling; floating-point attacks are out of scope.
+  - Hyperparameters tuned on the same CIFAR-10 data (gate (f)) are not
+    accounted for.
+- Verdict: the calibration matches its stated model for `smpc_dp` at
+  sensitivity 2C. ε values stay labelled as noise levels under that model,
+  with the boundaries above.
+
+**Stragglers, v3 gate (h).** A design choice for the user, not a
+derivation. With `simulate-stragglers` on (the default, used by every
+earlier run), each round drops 0 or 1 client (seeded). Under `smpc_dp`
+the noise is calibrated to the worst case either way, and σ² per
+coordinate differs by under 0.4% between m = N and m = N − 1 (gate (b)
+table). The choice matters for LightDP, which N1 does not use.
+**Decided by the user, 2026-12-11: simulate stragglers** (the default),
+for every N1 run including gate (d) and gate (f). The accountant column is
+therefore both m = N and m = N − 1, as in the gate (b) tables.
+
+**Gate (f) rule (draft, 2026-12-10; the grid needs the user's approval).**
+- Arm: FFA r = 8 (α = 16), `smpc_dp` at ε = 4, joint clip, T = 32,
+  batch 32, momentum 0.9, `head-lr-multiplier` 1, stragglers per gate (h).
+  ε = 4 is the middle of the noise grid, so C is chosen under noise.
+- Grid: lr ∈ {0.05, 0.1} × local epochs ∈ {1, 3} × C ∈ {0.5, 1, 2},
+  12 configurations. The lr values are the C1 v2 regime grid; the epoch
+  values are the two N = 10 probe regimes; C brackets the default.
+- Per regime (N = 1000 and N = 300), on 2 tuning seeds: 48 runs.
+- Tuning seeds 3101 and 3102, adapter seeds 4101 and 4102. Predictor and
+  evaluation seeds must avoid them.
+- Exclusion (QA, 2026-12-11): a configuration is excluded if any of its
+  tuning runs diverged (a non-finite `val_loss` in `history.csv`).
+  `selected_validation_accuracy` is the best over rounds, so a
+  configuration that peaks and then diverges could otherwise win, and its
+  predictor runs would end with a non-finite round-T `B`. If every
+  configuration of a regime diverges, the regime is blocked.
+- Selection, per regime, among the remaining configurations: the highest
+  mean `selected_validation_accuracy` over the two tuning seeds. Exact
+  ties go to the smaller C, then fewer epochs, then the lower lr. Test
+  accuracy is not used. (QA's optional rule, preferring the simpler
+  configuration within 0.5 pp of the best, is not adopted.)
+- Caveats: tuning is at r = 8 and ε = 4 only, so the rank and ε effects
+  are conditional on that choice (the best C may shift with noise).
+  Two seeds × 12 configurations make the winner noisy.
+- The chosen (lr, epochs, C_f) per regime and the tuning table go to QA
+  before any predictor run. The gate (b) table is then taken at C_f.
+- These are tuning records, not results.
+- Cost: unknown until gate (d). If the one-round pilot shows the grid is
+  too slow, it is cut before launch, and the cut is recorded here.
+
+**Implementation choices not fixed above (2026-12-10; for QA's review
+before the SHA-256 is recorded).**
+- Σ_t σ²_t for a cell is the mean over that cell's two noisy r = 8 runs.
+  Each run's sum is recomputed with `calibrate` as the probe does, and
+  must match the logged `aggregate_noise_variance` (relative 1e-6).
+- Extensions already done in a regime are counted from the ε values
+  outside the base grid: max(number below 1, number above 16).
+- With ε = 16 cut, the upward step (doubling 8) re-adds the cut cell. It is
+  proposed and flagged (`reinstates_cut_eps16`), and the user decides on
+  the budget (QA, 2026-12-11).
+- If the R check fails and R is measured per rank, the shrink rule is
+  applied per rank across all cells (as in Predictor step 2), not per cell.
+- Non-finite round-T `B`, telemetry or noise sums stop the predictor
+  ("incomplete", naming the run); see "Diverged predictor runs".
+- The predictor rejects the gate-(f) tuning seeds and records each
+  regime's clip, lr, local epochs, seeds and adapter seeds. The analysis
+  checks every evaluation run against them (`smpc_dp`, joint clip,
+  α = 2r for FFA, the regime's C_f, lr and epochs) and requires evaluation
+  seeds and adapter seeds disjoint from the predictor and tuning seeds.
+- A failed evaluation cell drops its pair only if it is an FFA or
+  `head_only` cell (or its method cannot be read). Failed descriptive
+  standard-LoRA cells do not.
+- The accountant table reports the per-column noise energy 512·32·σ² and,
+  separately, the debiased rule's threshold with its 1 + 2√(2/512) ≈ 1.125
+  margin (563 and 634 at N = 300, ε = 1, C = 1).
+- A failed R check with the per-rank noisy arms missing stops the script
+  (exit 3) and writes the R-check result, so the user decides before the
+  48–60 runs.
+- The predictor rejects runs whose `lora_alpha` is not 2r, and split runs
+  whose f is not 0.99, and it requires the split arm's (seed,
+  adapter-seed) pairs to match the C_f arm's.
+- Power SD: the noisy pool takes every main noisy cell with both seeds
+  (r = 8 cells and the r = 1 R-check cell; extension or per-rank cells if
+  run).
+- Analysis: evaluation pairs are identified by seed (one adapter seed
+  per seed is enforced). Ties in the best constant and the per-cell best
+  rank go to the lowest rank. The bootstrap and permutations use the
+  fixed generator seed 20261210. The permutation p is (k + 1)/(B + 1),
+  two-sided on |ρ|. The analysis refuses a predictor JSON whose status is
+  not `testable`, and returns `untestable_in_range` unchanged.
 - The user approves the predictor stage. Separately, after the predictor
   JSON is committed, the user approves the evaluation stage.
 
 ## Results and deviations
 
-None yet.
+- **Gate (d) cost pilot, 2026-12-11 (smoke test, not a result).** Sweep
+  `results/sweeps/20261211T_n1_cost_pilot_v1` (`configs/sweeps/n1_cost_pilot.toml`):
+  one round at N = 1000, FFA r = 8, `smpc_dp` ε = 4, 3 local epochs, seed
+  3901 / adapter seed 4901, CPU (AMD Ryzen AI 9 465, 10 cores), 4 Ray CPUs
+  [measured].
+  - Wall time 8 min 37 s for the sweep, of which the client round took
+    about 6.7 min at a steady 2.5 clients per second; 999 of 1,000 clients
+    were active (one simulated straggler); 44,955 records, 45 per client.
+  - Local training is 0.32 s per client (mean); the rest is per-client
+    setup. Flower's simulation rebuilds each client every round, but the
+    layer3 features are cached per (N, seed), so round 1 includes feature
+    computation that later rounds and later tuning settings skip.
+  - So 6.7 min per round is an upper bound for later rounds. Worst-case
+    projection: about 3.6 h per 32-round run at N = 1000, about 5 days for
+    the 48-run grid on this CPU [estimated]. The steady per-round cost is
+    read from the first tuning run's rounds 2 onward.
+  - The grid was started on 2026-12-11 under the user's approval (the
+    pilot did not show it infeasible).
+  - Steady cost from the first tuning run (N = 1000, 1 epoch): round 2
+    took about 4.0 min with features cached [measured]. Projection: about
+    3–3.7 days for the 48-run grid on this CPU [estimated]; the predictor
+    stage adds several days and the evaluation stage about 2–3 weeks, so
+    gate (d) points to the lab RTX 3090 for evaluation. The user chose to
+    keep the grid running on this laptop (2026-12-11).

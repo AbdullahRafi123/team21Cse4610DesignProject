@@ -1,0 +1,47 @@
+# N1 / C1 v3 gate (d): one-round cost pilot at N = 1000 on CPU. SMOKE TEST, not a result.
+# Protocol: docs/protocols/2026-12_n1_rank_noise_crossover.md ("Planned runs", "Budget";
+# C1 v3 gate (d)). Approved by the user on 2026-12-11.
+#
+# Purpose: wall-clock seconds per round at N = 1000 (about 45 records per client), to
+# decide whether the gate (f) tuning grid and the predictor stage fit on this CPU.
+# The costliest grid setting is used (3 local epochs). With rounds = 1 the noise is
+# calibrated to T = 1, so accuracy and noise are meaningless here; only cost is read.
+# Seed 3901 / adapter seed 4901 are reserved for this pilot (not predictor, tuning or
+# evaluation seeds).
+#
+#   OMP_NUM_THREADS=1 python scripts/run_sweep.py --spec configs/sweeps/n1_cost_pilot.toml \
+#       --sweep-run-id <UTC-date>T_n1_cost_pilot_v1 --backend simulation --device cpu --num-cpus 4
+
+[sweep]
+id = "n1_cost_pilot_v1"
+protocol = "docs/protocols/2026-12_n1_rank_noise_crossover.md"
+description = """Smoke test: one round of FFA r8 under SMPC-DP at N = 1000 on CPU, to \
+measure cost per round for N1 gate (d)."""
+rounds = 1
+retries = 0
+reuse = "sweep"
+
+[sweep.base]
+image-size = 64
+adapter-method = "ffa_lora"
+lora-rank = 8
+lora-alpha = 16.0
+num-clients = 1000
+max-colluders = 1
+max-stragglers = 1
+simulate-stragglers = true
+partition-method = "iid"
+training-algorithm = "fedavg"
+batch-size = 32
+max-records-per-client = 0
+local-learning-rate = 0.05
+local-epochs = 3
+client-update-clip = 1.0
+clip-groups = "joint"
+method = "smpc_dp"
+epsilon = 4.0
+
+[[stage]]
+name = "pilot"
+seeds = [3901]
+variants = [{ adapter-seed = 4901 }]

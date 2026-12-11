@@ -5,7 +5,10 @@
 framing, the per-part attack loss, the rank factor, the related work and
 the `A`-secrecy scope. Re-audit: APPROVE, 2026-12-10, with its three notes
 applied (the SMPC/LightDP scope, the telemetry source, and one 16-round
-start run per FFA rank). Not approved to run, not launched.
+start run per FFA rank). Revised 2026-12-11 for QA's design check (the
+8r projection wording, threat-model details, the clipping scope, the
+LoRA mechanism) and the key secondary (span enrichment), agreed by QA and
+Novelty. **Needs re-audit.** Not approved to run, not launched.
 **Owner:** team 21 (drafted by the Main session at the user's request)
 **Created:** 2026-12-09
 **Code revision:** 15c0d34 (drafting base; the attack code does not exist yet)
@@ -30,7 +33,12 @@ launched.
     are simulated here; in this simulation a seed-aware server could also
     regenerate the LightDP masks). So a `no_dp` result measures what
     secure aggregation and DP protect against. It is not a vulnerability
-    of the deployed private configuration;
+    of the deployed private configuration. The protection in `smpc_dp`
+    and `lightdp` comes from aggregation and noise, not from clipping:
+    the per-part cosine loss is invariant to rescaling each part, and both
+    the joint clip and the `head_adapter` split clip only rescale parts.
+    So a `no_dp` result applies equally to a clipped, un-noised update
+    [derived, QA, 2026-12-10];
   - the head + `A` + `B` (standard LoRA)?
 - **Why.**
   - Hu, Düngler, Schölkopf & Sanyal (arXiv 2601.21719, 29 Jan 2026) show
@@ -69,11 +77,35 @@ launched.
   - Two adapted convs, `layer4.0.conv1` and `layer4.0.downsample.0`, take
     the layer3 activation directly as x. So their `B` updates are a fixed
     random projection of the very quantity being reconstructed.
-  - **Expectation, stated now (Novelty and QA, 2026-12-09).** The attack
-    is best framed as inverting a known, seeded linear sketch of the layer3
-    activations. For an optimal attacker, the primary contrast is close to
-    certain by information monotonicity, so its outcome carries little
-    information.
+  - **Expectation, stated now (Novelty and QA, 2026-12-09; made precise
+    by QA, 2026-12-10).** The direct route exposes a known, seeded
+    low-dimensional projection of each record's layer3 activation: at most
+    8r values per record, weighted by the output gradient and summed over
+    the batch and positions [derived, QA]. It is not a linear sketch: dL/dB
+    is bilinear, linear in A∗x only given G, and G depends on x and the
+    label.
+    - Count at 64 px (layer3 is 256 × 4 × 4). `layer4.0.conv1` (3 × 3,
+      stride 2, pad 1) gives r values at each of 4 output positions.
+      `downsample.0` (1 × 1, stride 2) samples only 4 of the 16 input
+      positions, r values each. So at most 8r direct projections: 8 at
+      r = 1, 64 at r = 8, 256 at r = 32. Everything else leaks through
+      nonlinear routes (later layer4 convs, the head).
+    - Expectation for the descriptive rank axis: direct-route information
+      grows with 8r.
+    - Subspace statement for FFA (not a prediction of total leakage
+      against steps): `A` is frozen, so the direct-route ΔB stays inside
+      `A`'s fixed row space (at most 8r dimensions) at any step count.
+    - LoRA, first order (QA, corrected 2026-12-11): ΔA = Σ (B_tᵀG)·patch(x)ᵀ.
+      Once `B` ≠ 0 (round 16), it exposes weighted full 2,304-dimensional
+      input patches from the first step, not projections. This is the
+      mechanism for the LoRA-vs-FFA contrast at a fixed step count.
+    - Neither method has a derived sign for leakage against local steps:
+      the upload is one summed delta per round, and longer unrolls with
+      unknown shuffles make the attack harder. So no step trend is
+      predicted for either method.
+    - For an optimal attacker, the primary contrast is close to certain by
+      information monotonicity, so its outcome carries little
+      information.
     - The primary test stays, as a sanity check with its expectation
       stated.
     - The headline results are descriptive: how much leaks, and how
@@ -108,6 +140,9 @@ launched.
   - The known-labels variant and the true-shuffle-order variant, both as
     upper bounds.
   - The same contrasts for standard LoRA against FFA-LoRA.
+  - **Key secondary: span enrichment of `B`'s added leakage** (agreed by
+    QA and Novelty, 2026-12-11). The single pre-declared key secondary,
+    one-sided 95%, outside Holm. Defined in Analysis plan, step 2.
 - **Confirmatory or exploratory.** Confirmatory for H-C4 once approved. The
   pixel level and the DP arm are exploratory.
 
@@ -120,7 +155,9 @@ launched.
   - the architecture and the frozen weights;
   - `A`, which is regenerated from the public `adapter-seed`;
   - the round-start global model;
-  - the client's lr, local epochs, batch size and momentum;
+  - the client's lr, local epochs, batch size and momentum, and
+    `head-lr-multiplier` (the head has its own lr, `training.py`);
+  - that the local optimizer state (SGD momentum) is reset every round;
   - the client's record count, which `train_rounds.csv` reveals anyway.
 - **It does not know** the client's data, its labels, or its local
   randomness (shuffle order, flips, and any client-side noise).
@@ -294,6 +331,9 @@ launched.
   centred-cosine difference. If the 95% half-width at 20 clients would
   exceed 0.05, the client count is raised to reach it, up to 50. That
   count is fixed before the attack sweep.
+  - The cost pilot also estimates the client SD of the key secondary's
+    contrast (Analysis plan, step 2), on pilot clients only. It is
+    reported; it does not change the client count.
 - **Attack seeds.** Restarts are part of the attack. For each client, the
   best restart by attack loss (never by true similarity) is scored.
 - **Note on round 1.** At round 1, `B` = 0, so LoRA's `A` gradient is zero
@@ -319,7 +359,8 @@ recorded before the attack sweep).
      resamples of clients).
    - **Supported**, which is called "`B` adds leakage", needs both of:
      - the lower bound is above 0;
-     - at least 10% of the FFA arm's records, pooled over clients, exceed
+     - at least 10% of the head + `B` attack's records, pooled over
+       clients, exceed
        the negative control's 99th-percentile centred cosine in the same
        cell. By construction about 1% of chance-level records would.
    - **Not supported** otherwise, reported as a null result. A positive
@@ -328,7 +369,50 @@ recorded before the attack sweep).
    - The two-sided 90% interval is reported as well. A negative estimate
      points to a weakness in the attack, not to less leakage, because the
      head + `B` view contains the head-part view.
-2. **Secondary contrasts (Holm-adjusted, reported as descriptive).**
+2. **Key secondary: span enrichment (fixed now; QA and Novelty,
+   2026-12-11; no new runs).** One-sided 95%, outside Holm.
+   - **Exposed subspace.** P_A is the orthogonal projector onto the row
+     space, in the 4,096-dimensional layer3 space (256 × 4 × 4), of FFA's
+     direct-route maps: `layer4.0.conv1`'s `A` applied to patches at its
+     4 output positions, and `downsample.0`'s `A` at its 4 sampled
+     positions (rows and columns 0 and 2). d_A is the computed numerical
+     rank of the stacked rows (at most 8r). `A` is public, so P_A is
+     public. Every vector is centred by the public mean.
+   - **Placebos.** K = 20 matrices A′ from the same initialization
+     distribution (unused seeds of the same family), each P_A′ built
+     exactly like P_A.
+   - **Per record.** For each Hungarian-matched record, in the matched
+     view's coordinates, with x̂_h (head-part attack) and x̂_hB (head +
+     `B` attack):
+     - Δ_S = ‖S(x̂_h − x)‖² − ‖S(x̂_hB − x)‖², for S ∈ {P, I − P};
+     - Enrichment(P) = Δ_P / ‖P x‖² − Δ_{I−P} / ‖(I − P) x‖².
+   - **Test.** Per client, the mean of Enrichment(P_A) minus
+     mean_k Enrichment(P_A′_k). One-sided 95% client-bootstrap lower bound
+     (10,000 resamples). Cell: FFA r = 8, round 16, 45 records, the v3
+     local epochs, `no_dp`, non-oracle (the primary cell).
+   - **Effect size, with a 90% interval.** Concentration ratio =
+     [Σ Δ_{P_A} / Σ (Δ_{P_A} + Δ_{I−P_A})] / (d_A / 4,096), a ratio of sums
+     within each client, with a client bootstrap. Also reported divided by
+     the placebo mean ratio. The claim "`B`'s added leakage is k×
+     concentrated in a known d_A/4,096 subspace" is reported only if the
+     primary test's lower bound (step 1, head + `B` against head part) is
+     above 0; otherwise "not estimable". The ratio's denominator is `B`'s
+     total added gain, so it is estimable whenever that gain is positive,
+     whatever the enrichment test's result; if the enrichment test fails,
+     the ratio is still reported and is expected near the placebo ratio
+     (QA, 2026-12-11).
+   - **Flips.** Each view is projected in its own coordinates; the test
+     uses P_A on the matched view. A record can be seen in both views
+     across steps, and the flipped view is approximately the spatial flip
+     F of x. F maps the downsample's columns {0, 2} to {3, 1}, so with
+     flips all 16 positions are touched. Sensitivity: the union
+     span{P_A, P_A·F} (at most 16r dimensions), with placebos built the
+     same way.
+   - **Descriptive companions.** Rank r = 1 and 8 (and 32); the
+     complement-only term (no placebos); LoRA r = 8 using A_0's span
+     (expected lower but not zero, because `B` still exposes A_t∗x ≈ A_0∗x
+     while ΔA exposes full patches); the oracle variant.
+3. **Secondary contrasts (Holm-adjusted, reported as descriptive).**
    - Head + `B` vs head part at the other record counts, step counts and
      rounds.
    - LoRA vs FFA, and FFA vs the `head_only` method, in every cell.
@@ -337,9 +421,11 @@ recorded before the attack sweep).
    - Leakage against FFA rank (descriptive). If leakage grows with r, rank
      is both the DP-utility knob (N1) and the leakage knob.
    - The `vanilla_dp` arm against `no_dp`.
-3. **Chance level.** Every similarity is shown next to the negative control
+   - The step × method interaction, descriptive only. Neither method has
+     a derived sign against steps (see the expectation above).
+4. **Chance level.** Every similarity is shown next to the negative control
    in the same cell.
-4. **Planned figures.**
+5. **Planned figures.**
    - Cosine against record count per upload type.
    - Example reconstructions next to the true-activation inversion bound.
      Images are shown only from CIFAR-10, and the source is stated.
@@ -369,7 +455,10 @@ recorded before the attack sweep).
 ## Gates before approval
 
 - (a) Attack harness in `src/` or `scripts/`, with focused tests. The
-  analytic positive control passes.
+  analytic positive control passes. The span-enrichment code passes two
+  harness tests: when the reconstruction differs from x only within P_A,
+  the concentration ratio is 4,096/d_A; with isotropic error, the
+  enrichment is about the placebo enrichment.
 - (b) Negative control implemented. Its chance level is recorded.
 - (c) Cost pilot (smoke test) on pilot clients only. It sets the
   iteration budget and hardware.
