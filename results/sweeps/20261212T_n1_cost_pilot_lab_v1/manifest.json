@@ -1,0 +1,33 @@
+{
+  "sweep_id": "n1_cost_pilot_v1",
+  "sweep_run_id": "20261212T_n1_cost_pilot_lab_v1",
+  "protocol": "docs/protocols/2026-12_n1_rank_noise_crossover.md",
+  "description": "Smoke test: one round of FFA r8 under SMPC-DP at N = 1000 on CPU, to measure cost per round for N1 gate (d).",
+  "started_at_utc": "2026-12-12T08:34:08.198766+00:00",
+  "finished": true,
+  "dry_run": false,
+  "rounds": 1,
+  "base": {
+    "image-size": 64,
+    "adapter-method": "ffa_lora",
+    "lora-rank": 8,
+    "lora-alpha": 16.0,
+    "num-clients": 1000,
+    "max-colluders": 1,
+    "max-stragglers": 1,
+    "simulate-stragglers": true,
+    "partition-method": "iid",
+    "training-algorithm": "fedavg",
+    "batch-size": 32,
+    "max-records-per-client": 0,
+    "local-learning-rate": 0.05,
+    "local-epochs": 3,
+    "client-update-clip": 1.0,
+    "clip-groups": "joint",
+    "method": "smpc_dp",
+    "epsilon": 4.0
+  },
+  "reuse_policy": "sweep",
+  "engine_code_sha256": "09b4aecdc47419b90d54e2172752745345310ca19cef82b1a57d53aaba15cf25",
+  "decision_policy": "pre-registered rules in spec.toml; validation metrics only"
+}

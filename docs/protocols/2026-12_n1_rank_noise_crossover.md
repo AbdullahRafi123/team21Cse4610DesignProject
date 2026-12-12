@@ -921,3 +921,27 @@ before the SHA-256 is recorded).**
     stage adds several days and the evaluation stage about 2–3 weeks, so
     gate (d) points to the lab RTX 3090 for evaluation. The user chose to
     keep the grid running on this laptop (2026-12-11).
+
+- **Gate (d) lab cost pilot, 2026-12-12 (smoke test, not a result).** Sweep
+  `results/sweeps/20261212T_n1_cost_pilot_lab_v1` (`configs/sweeps/n1_cost_pilot.toml`):
+  one round at N = 1000, FFA r = 8, `smpc_dp` ε = 4, 3 local epochs,
+  seed 3901 / adapter seed 4901. Hardware: NVIDIA GeForce RTX 3090
+  (24 GiB, driver 580.196.07), 12th Gen Intel Core i9-12900K (24 logical
+  CPUs reported by `lscpu`). Flags: `--device cuda --gpu --gpu-fraction 0.1
+  --num-cpus 1`; `OMP_NUM_THREADS=1`, `PYTHONUNBUFFERED=1` [measured].
+  - `training.log` records `selected_device=cuda`. All 1,000 clients
+    completed; 999 were active (one simulated straggler), with 44,955
+    records [measured].
+  - The first-to-last `[clients] round 1/1` progress timestamps span
+    357.31 s (5 min 57 s); Flower reports 368.05 s for the round and
+    the sweep finished in 397 s [measured].
+  - Compared with the laptop pilot, this is 44.69 s faster than its
+    6.7 min first round with feature computation, but 117.31 s slower
+    than its roughly 4.0 min cached rounds [derived]. The lab run is
+    therefore not clearly faster; do not start the gate (f) grid.
+  - Ray reported that its metrics exporter agent could not initialize;
+    metrics were not exported, but the simulation completed without
+    client failures [measured]. The first invocation failed before fit
+    because the interrupted venv install left `rpds-py` incomplete;
+    that package was reinstalled and the same sweep command resumed to
+    completion. No `src/` files were changed.
